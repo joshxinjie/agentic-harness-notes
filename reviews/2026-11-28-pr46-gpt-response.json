@@ -1,0 +1,101 @@
+{
+ "review": "2026-11-28-pr46-gpt.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-11-28",
+ "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+ "response": {
+  "schema_version": 1,
+  "summary": "I accepted 6 findings and modified 1 (F3). None rejected or deferred. Each fix is a dated note (2026-11-28, PR #46 review) that keeps the original text, plus the F1/F2 code fix and the reading-list merge.\n\nLook first at F2. The admit()/kill() sketch now uses `control.txn`, so checking the generation and writing the ledger happen in one step. I ran a stub of it under a forced race.\n\nF3: I kept the answer and added a note saying ticket_file must stay external to reach the human gate.\n\n31 tests passed. The link checker reported bad 0. One combined shell command was denied, so I split it into separate scripts.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "accept",
+    "reason": "Right: the draft-only branch returned ToolError, so admit(); dispatch() went ahead, while the revoked branch raised. It now raises ToolError, like the budget error in 11.1's executor. A note says the executor turns it into an error tool result without dispatching or writing to the ledger.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (admit sketch, dated note after the example)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/admit.py stub: draft_only ticket_submit raised ToolError; dispatched=[]; ledger={}"
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "Right: the generation read and ledger.admit were separate, so a late admission could miss kill's outstanding list. admit() now checks and admits inside control.txn, and kill() bumps the generation under the same txn. The note says pre-stop admissions stay outstanding until acknowledged.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (admit/kill sketch, same dated note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Stub with a worker paused mid-admit: kill waited; outstanding=['late']; the next admit raised Halted"
+    }
+   },
+   {
+    "finding_id": "F3",
+    "decision": "modify",
+    "reason": "The conflict is real: the table at line 73 says external, but the answer says shared internal with a human gate, which the executor would never reach. The answer may come from the email, so I kept it and added a dated note: keep ticket_file external, as in the table, to get the gate. I didn't add a new rule for shared actions, because that would invent policy.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (note under ticket_file answer)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read execute(): it gates only when eff == irreversible or blast == external; EFFECTS has ticket_file as external"
+    }
+   },
+   {
+    "finding_id": "F4",
+    "decision": "accept",
+    "reason": "Right: a staging UPDATE outside a transaction parses, so no rule matched it. A dated note reads rule 5 as 'otherwise return irreversible'. It says transaction state comes from the session, because the statement text can't show it, and adds that UPDATE to the tests.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (note after classify_sql rules)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Traced the UPDATE through rules 1–5 as amended; it ends at irreversible"
+    }
+   },
+   {
+    "finding_id": "F5",
+    "decision": "accept",
+    "reason": "Right: 10.2 (line 177) says programmatic results go back to the code and only printed output reaches the model. I kept the quiz wording and added a dated note: the error returns to the code as a tool_result and reaches the model only if the code prints or passes it on.",
+    "changes": "weeks/week-10-advanced-capabilities.md (note under self-quiz answer 2)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Compared with week-10 lines 177 and 247–249; anchor #102-code-execution-as-a-universal-tool passes the link check"
+    }
+   },
+   {
+    "finding_id": "F6",
+    "decision": "accept",
+    "reason": "Right: 10:00 local = 02:00 UTC puts local day D at D−1 16:00 UTC. From the D−2 18:00 run, the leads are 22–45 h (22–46 h to the day's end). I kept the email's 30–54 h and added a dated note.",
+    "changes": "weeks/week-10-advanced-capabilities.md (note after answer (c))",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/leads.py printed 22.0 45.0 46.0"
+    }
+   },
+   {
+    "finding_id": "F7",
+    "decision": "accept",
+    "reason": "Right: the same URL appeared under Week 1 and Week 11, against the 'each source appears once' rule. I removed the Week 11 entry and moved its description into the Week 1 entry as 'Also used in 11.1…'.",
+    "changes": "reading-list.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "grep -c measuring-agent-autonomy reading-list.md gives 1; link checker bad 0"
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 31 passed; python tools/check_links.py .: bad 0. One combined shell command was denied by the permission system and redone as separate scripts."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "mkdir … — 2 commands (&&); redirect; heredoc (+7 more lines)"
+  }
+ ]
+}
