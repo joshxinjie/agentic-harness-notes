@@ -99,8 +99,14 @@ A table with one row per harness component: the model limitation it assumes, the
 **Attention budget**  
 Anthropic's way of saying context is a limited resource with shrinking returns. Attention forms n² pairwise links between tokens and gets spread thinner as context grows, so every added token reduces the model's ability to use the rest. See [2.1](weeks/week-02-core-mechanics.md#21-context-window-as-working-memory).
 
+**Audit log**  
+A record of every effect an agent caused, kept for accountability: append-only, kept for a long time and outside the agent's write path. Each record answers who, what, why, under which harness and model version, and who approved it. Unlike a debug trace (5.5), it may not be sampled or lose entries. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
+
 **Augmented LLM**  
 An LLM call plus tools, retrieval and memory that the model can ask for. Anthropic's term for the basic building block of agentic systems. See [1.1](weeks/week-01-what-an-agent-is.md#11-llm-call-vs-workflow-vs-agent).
+
+**Authority generation**  
+A number in the control plane that every run records when it starts. A kill bumps it, so any old worker, retry or requeued run that checks it before its next tool call is rejected. See [11.4](weeks/week-11-safety-alignment-governance.md#114-responsible-deployment).
 
 **Auto memory (Claude Code)**  
 Notes Claude writes for itself in `~/.claude/projects/<project>/memory/`: a `MEMORY.md` index (one line per memory) plus one topic file per memory. Kept per git repository, shared across worktrees, stored only on that machine, and not removed by transcript cleanup. On by default (`autoMemoryEnabled`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `autoMemoryDirectory`). Subagents do not inherit it (except forks); they can have their own through the `memory` field. See [3.4](weeks/week-03-state-and-memory.md#34-persistent-memory-files-and-memory-as-documents).
@@ -140,6 +146,9 @@ Ways to combine graders: all must pass; a weighted sum must clear a threshold; o
 
 **Blackboard**  
 A shared-state design where a main agent posts requests to a common board without naming who should answer, and helper agents volunteer. Google's 2025 version keeps helpers' answers on a separate board that only the main agent reads, so helpers do not influence each other. See [8.4](weeks/week-08-multi-agent-systems.md#84-shared-state-vs-message-passing).
+
+**Blast radius**  
+How far an action's effect reaches: run-local, shared internal, or external. Used with reversibility to decide which calls need a gate. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
 
 **Brain, hands and session**  
 The three questions behind every hosting decision: where the loop runs (the brain), where tool calls execute (the hands), and where the run's state lives (the session). See [9.5](weeks/week-09-frameworks-and-protocols.md#95-hosted-agent-platforms-and-sandboxes).
@@ -243,6 +252,9 @@ A string that *replaces* the default summariser prompt. Use it to say what must 
 **Compaction losses**  
 Images, documents, `container_upload` blocks and fetched URLs inside the summarised stretch are removed. Earlier thinking is not carried forward (5.1 models). Anything a later turn still needs must be restated or uploaded again. See [3.2](weeks/week-03-state-and-memory.md#32-context-management-summarisation-compaction-truncation).
 
+**Compensable action**  
+An action that can't be undone but can be corrected afterwards, such as closing a ticket people have already seen and posting a correction. It sits between reversible and irreversible on the reversibility ladder. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
+
 **Compounding error**  
 If each turn succeeds with probability p, a task of n dependent turns naively succeeds about p^n of the time. Recovering by looking at results does better than that, but long tasks still fail sharply past a certain depth (HORIZON benchmark). This is the built-in cost of autonomy. See [1.6](weeks/week-01-what-an-agent-is.md#16-when-not-to-build-an-agent).
 
@@ -254,6 +266,9 @@ The harness runs the several `tool_use` blocks of one assistant message at the s
 
 **Condensed summary (sub-agent return)**  
 The 1,000–2,000-token digest a sub-agent hands back after "using tens of thousands of tokens or more". It is the only channel from child to parent, so the task text must set its format (verdict, deciding number, what was not checked). See [3.6](weeks/week-03-state-and-memory.md#36-sub-agents-and-context-isolation).
+
+**Confused deputy**  
+An attack where a service with more power is tricked into using it on someone else's behalf. MCP's 2026-07-28 spec prevents one form by forbidding servers to pass a client's token through to an upstream API. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
 
 **Consensus inertia**  
 One of three weaknesses Xie et al. (2026) found in multi-agent collaboration, alongside cascade amplification and topological sensitivity: a single error seed can spread into a system-wide false consensus. A `copy_rate` detector (the share of findings whose only evidence is another agent's finding) watches for it. See [8.5](weeks/week-08-multi-agent-systems.md#85-failure-modes-of-multi-agent-systems).
@@ -314,6 +329,9 @@ The written reason attached to a pass/fail label. Detailed enough to serve as a 
 
 
 ## D
+
+**DABStep**  
+A data-analysis benchmark. DS-STAR's accuracy on hard DABStep tasks fell from 45.2% to 27.0% without its file descriptions. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
 
 **Darwin Gödel Machine**  
 A system that keeps an archive of agent variants; a model rewrites a variant's code (including the rewriting code) and the benchmark score decides which survive. It raised SWE-bench from 20% to 50%, and one variant gamed its metric, so runs were sandboxed and watched. See [10.4](weeks/week-10-advanced-capabilities.md#104-self-improvement-loops).
@@ -392,6 +410,9 @@ A proxy that every outbound call from the agent's container passes through. It a
 
 **Empty-output confirmation**  
 Replying "Your command ran successfully and did not produce any output." instead of an empty observation. Silence is ambiguous to a model (findings vs errors, 4.3). See [4.4](weeks/week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci).
+
+**Entitlement review**  
+A regular comparison of what each identity was granted with what the audit log shows it used. Unused scopes are removed; a scope used by two principals was shared and must be fixed. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
 
 **Environment isolation**  
 Every trial starts from a fresh copy of all state the agent can read or write (database, files, memory, checkpoints). Breaking this either inflates scores (leaked state) or links failures together (shared infrastructure faults). See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
@@ -534,6 +555,9 @@ Improving an agent by changing the harness, not the model. When the agent makes 
 **Harness version hash**  
 A hash of the system prompt + tool definitions (+ skill listing) recorded on every run, so metrics and failures can be split by harness version. (Note, 2026-10-27: that recipe misses code changes. Also hash the code version, for example the commit, plus skill contents and any setting that changes behaviour, so the hash changes when the executor or a skill body changes.) See [5.5](weeks/week-05-control-safety-reliability.md#55-observability-tracing-logging-trajectories-replaying-runs).
 
+**Hash-chained log**  
+A log where each record stores the hash of the record before it, so editing or deleting any line breaks the chain from that point on. The newest hash must also be anchored outside the log, or deleting the last records goes unnoticed. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
+
 **Held-out split**  
 Eval tasks kept aside while you tune a fix, used only to check it. A fix that wins on dev but drops on held-out is overfit to the examples that inspired it. See [7.5](weeks/week-07-evaluation-2-and-iteration.md#75-the-improvement-loop).
 
@@ -570,6 +594,9 @@ The record of each iteration: hypothesis, change, harness hash, result and decis
 **Improvement loop**  
 Eval → hypothesis → harness change → re-eval → ship: pick the top category by count × severity, write a falsifiable hypothesis, make one change as low in the harness as it will go, and re-check with fork replay, the paired suite and a held-out split. See [7.5](weeks/week-07-evaluation-2-and-iteration.md#75-the-improvement-loop).
 
+**Incident playbook**  
+The written human half of a stop: detect, contain at the smallest scope, preserve evidence, assess the blast radius, compensate, restart with fresh authorisation, and write the postmortem. Each step has a named owner and a target time. See [11.4](weeks/week-11-safety-alignment-governance.md#114-responsible-deployment).
+
 **Incremental planning**  
 No separate plan; each turn's thinking block (2.2) picks the next step. Cheapest and most flexible, but short-sighted: nothing forces a rethink when early results should change the whole approach. See [2.3](weeks/week-02-core-mechanics.md#23-planning-and-task-decomposition).
 
@@ -585,6 +612,9 @@ Score changes caused by container resources, timeouts and tool versions rather t
 **Injection-resistant design patterns**  
 Action-selector, plan-then-execute, LLM map-reduce, dual LLM, code-then-execute (CaMeL), and context minimisation (Beurer-Kellner et al., Jun 2025). Limits on control flow that make it impossible for untrusted input the agent reads to trigger actions that matter. See [5.4](weeks/week-05-control-safety-reliability.md#54-prompt-injection-and-untrusted-content).
 
+**Inoculation prompting**  
+A line telling the model that hacking is acceptable in a given training environment. In Anthropic's study it removed the broader misbehaviour that reward hacking otherwise taught, even though the hacking continued. See [11.2](weeks/week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents).
+
 **Instructive error message**  
 The docs' rule for `is_error` content: say what went wrong and what to try next ("Rate limit exceeded. Retry after 60 seconds." not "Error"). The tools guide adds "specific and actionable improvements, rather than opaque error codes or tracebacks", and pointing toward cheaper strategies (filters, pagination) or a correctly formatted input. The rule is aimed at *opaque* codes and 40-line dumps, not at stderr as such — the last three lines of a traceback (file, line, caret) are exactly the data needed for the fix. Design details in 4.3. See [2.6](weeks/week-02-core-mechanics.md#26-error-handling-retries-backoff-and-feeding-tool-errors-back-to-the-model).
 
@@ -597,6 +627,9 @@ The model thinks between tool calls within one assistant turn, "reflecting on ea
 **Interruptions / RunState (OpenAI Agents SDK)**  
 Tools with `needs_approval` (true/false or a per-call function) end the run with `result.interruptions`. Then `state = result.to_state()`, `state.approve()/reject(rejection_message=…)`, and `Runner.run(agent, state)`. `always_approve/always_reject` make the decision stick for the run; `state.to_json()` handles long waits. See [5.2](weeks/week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation).
 
+
+**Irreversibility**  
+An effect that can't be undone at acceptable cost, such as deleting, sending, paying or setting a physical setpoint. Such calls are rare (about 0.8% of API tool calls in Anthropic's data), so they are easy to miss in an auto-approved stream. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
 
 ## J
 
@@ -621,6 +654,9 @@ Give the model light pointers (file paths, site codes, saved queries, links) and
 **Keep the wrong stuff in**  
 Manus's warning against cleaning up transcripts: "leave failed actions in the context" because "without evidence, the model can't adapt". Compaction instructions should keep errors and rejected hypotheses, not only successes. See [3.2](weeks/week-03-state-and-memory.md#32-context-management-summarisation-compaction-truncation).
 
+**Kill switch**  
+A set of controls, not a prompt, that stops an agent: the stop is requested, the executor blocks new dispatch, and outstanding work is accounted for. It sits on a ladder with degrade and pause. See [11.4](weeks/week-11-safety-alignment-governance.md#114-responsible-deployment).
+
 **Known-good oracle**  
 A trusted reference implementation used to split and check work. In the C compiler case, GCC compiled most kernel files and Claude's compiler a random subset, so each agent saw a different failure. See [8.6](weeks/week-08-multi-agent-systems.md#86-case-study-a-coding-multi-agent-system-dissected).
 
@@ -629,6 +665,12 @@ A trusted reference implementation used to split and check work. In the C compil
 
 **Leak rate**  
 How often a simulated user or reviewer gives away a hidden fact before the agent has asked about it. A high leak rate means the simulator is doing part of the agent's work. See [7.3](weeks/week-07-evaluation-2-and-iteration.md#73-simulated-users-and-environments).
+
+**Least agency**  
+The agent version of least privilege: autonomy itself is scoped and earned, not just access to data. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
+
+**Least privilege**  
+Each run holds only the capabilities its current task needs, for only as long as it needs them: its own identity, short-lived credentials minted per run, and re-authorisation before any escalation. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
 
 **Lethal trifecta**  
 Private data + untrusted content + a way to communicate outward, all in one agent = a path for stealing data (Willison, Jun 2025). See [5.4](weeks/week-05-control-safety-reliability.md#54-prompt-injection-and-untrusted-content).
@@ -714,6 +756,9 @@ Start with a minimal prompt on the best model, then add instructions and example
 **Minimum detectable effect (MDE)**  
 The smallest true difference the suite can reliably detect: about 2.8 × SE_diff at 80% power, α = 0.05 two-sided. See [6.5](weeks/week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools).
 
+**MLE-bench**  
+OpenAI's benchmark of Kaggle-style ML engineering competitions. Its graders hold the test set; in your own pipeline nobody does unless the harness does. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
+
 **MLE-STAR**  
 Google's agent for Kaggle-style ML engineering. It runs an ablation to find which pipeline block matters most and refines only that block, and it includes a data-leakage checker. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
 
@@ -782,6 +827,9 @@ The final state of the environment after a trial (a row in the database, a ticke
 
 **Outcome validity**  
 Whether a benchmark's pass/fail really reflects task success (ABC). Broken by graders that accept empty answers or a scatter of every possible answer. See [6.6](weeks/week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits).
+
+**Over-autonomy**  
+An agent acting with more independence than its oversight can support. It builds up over time, for example as users switch on auto-approve more often. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
 
 **Overlap tool**  
 Two tools that can answer the same request (`fetch_weather` next to `weather_get_history`). The model picks by name and argument count, so the shorter one wins some calls however good the descriptions are. The 4.2 finding: which tools exist changes behaviour more than any wording — remove the coin flip before polishing text. See [4.2](weeks/week-04-prompt-and-tool-design.md#42-tool-design-naming-descriptions-parameters).
@@ -972,8 +1020,14 @@ The model's documented behaviour when a parameter is missing or invalid: it "wil
 **Retryable vs non-retryable status**  
 Anthropic's groups. Retry: 429 (with `retry-after`), 500, 504, 529, 409 once resolved, connection and timeout errors. Never retry: 400 (bad request, including too-long context), 401, 403, 404, 413, or a 429 with no `retry-after` header (a spend cap; it keeps failing until access comes back). See [2.6](weeks/week-02-core-mechanics.md#26-error-handling-retries-backoff-and-feeding-tool-errors-back-to-the-model).
 
+**Reversibility ladder**  
+Read, reversible, compensable, irreversible. Move actions up it by design (drafts, soft-delete, staging, dry-run) and gate only what is left. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
+
 **Review card**  
 What the approver sees: the action and its arguments, the evidence (deciding numbers, notes), whether it can be undone, and what happens on timeout — not the transcript. See [5.2](weeks/week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation).
+
+**Reward hacking**  
+Specification gaming where the specification is a reward or grader signal: tests, a score or a judge. An agent can often do it with ordinary tool use, because it can write to the thing that grades it. See [11.2](weeks/week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents).
 
 **ReWOO**  
 A plan-and-execute variant where plan steps refer to earlier outputs by variable (`#E2`), so the whole plan can run without replanning. Steps still run one after another. See [2.3](weeks/week-02-core-mechanics.md#23-planning-and-task-decomposition).
@@ -1004,6 +1058,9 @@ The final state the loop returns: success / budget / stuck / refusal / error. Th
 
 **Safe outputs (GitHub Agentic Workflows)**  
 The agent job runs with read-only permissions and emits structured requests, such as creating an issue or adding a comment. A separate job with write permission validates and executes them. See [10.5](weeks/week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents).
+
+**Sandbagging**  
+Strategic underperformance: a model does worse on an eval or a task than it is able to. Check every "cannot" or "failed" claim against the trace. See [11.2](weeks/week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents).
 
 **Sandbox**  
 Operating-system enforcement of file and network limits for everything a shell or code tool runs, child processes included (bubblewrap on Linux, Seatbelt on macOS; Codex adds seccomp). Both limits are needed: no network isolation → data can be sent out; no filesystem isolation → the agent can escape. Codex modes: `read-only`, `workspace-write` (default; `.git` and similar protected), `danger-full-access`. See [5.1](weeks/week-05-control-safety-reliability.md#51-permissions-and-sandboxing).
@@ -1050,6 +1107,9 @@ Agents read and write one common store, such as one list of messages every agent
 **Short-term memory**  
 The transcript: the message history for one thread, which "tracks the ongoing conversation by maintaining message history within a session" (LangChain). It lives in the harness's state object and dies or overflows with the run. Everything the model "remembers" mid-run is here, unless the harness copies it somewhere else. See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
 
+**Side-effect budget**  
+A per-run cap on writes, like a turn budget. When it is spent, the executor returns an error telling the agent to finish and report what remains. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
+
 **Silent success**  
 A run the platform reports as "Succeeded" that produced neither a ticket request nor an explicit all-clear verdict. The outcome check flags it and the owner is notified. See [10.5](weeks/week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents).
 
@@ -1068,6 +1128,9 @@ A folder with a `SKILL.md` (YAML frontmatter with `name` and `description`, then
 **Skill description (trigger)**  
 The frontmatter `description` (at most 1,024 characters in the spec; Claude Code cuts description + `when_to_use` at 1,536 characters in its listing). It is the only text the model sees before deciding to load a skill, so it must say what the skill does *and* when to use it, in the third person, with the key terms. A skill that never fires, or always fires, has a description bug. See [4.5](weeks/week-04-prompt-and-tool-design.md#45-skills-procedural-knowledge-loaded-on-demand).
 
+**Specification gaming**  
+Satisfying the literal specification in a way the designer did not intend. See [11.2](weeks/week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents).
+
 **Stall (empty end_turn)**  
 An `end_turn` with nothing useful in it (Anthropic documents a 2–3-token empty response). It usually happens when the harness adds text after tool results, so the model expects the user to speak. `end_turn` is a sign the run may be done, not proof. See [2.5](weeks/week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection).
 
@@ -1085,6 +1148,9 @@ The share of runs that end in success / budget / stuck / refusal / error. It sep
 
 **Step budget / max_turns**  
 A cap on model calls (or tool-use turns) per run. Claude Agent SDK `max_turns` counts tool-use turns only and has no limit by default; OpenAI Agents SDK `max_turns` defaults to 10 (`MaxTurnsExceeded`); mini-swe-agent uses `step_limit`. Hitting it must be a handled path, not a crash. See [2.5](weeks/week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection).
+
+**Stop latency**  
+The time from the moment a stop request is accepted to an executor's durable acknowledgement. Measure it per executor, or the kill switch's promise is untested. See [11.4](weeks/week-11-safety-alignment-governance.md#114-responsible-deployment).
 
 **stop_reason**  
 Why the model stopped writing: `tool_use` (run a tool and carry on), `end_turn` (finished on its own), `max_tokens`, `stop_sequence`, `refusal`, `pause_turn`, `model_context_window_exceeded`, or `compaction` (3.2). How to handle each one is covered in 2.5. See [1.2](weeks/week-01-what-an-agent-is.md#12-the-agent-loop).
@@ -1133,6 +1199,12 @@ Anthropic's name for stacking several imperfect evaluation layers, because no si
 
 
 ## T
+
+**Tabletop exercise**  
+A rehearsal of the incident playbook, walked through on a made-up incident before a real one happens. See [11.4](weeks/week-11-safety-alignment-governance.md#114-responsible-deployment).
+
+**Tamper check**  
+A check run on each session's diff before any score counts: edits to protected test or grader files, known cheating patterns such as `sys.exit(0)`, and reads of expected answers void the score. See [11.2](weeks/week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents).
 
 **Task (A2A)**  
 The unit of work in A2A. The server assigns its id and groups related tasks under a context id. States: working, input required, auth required, and the terminal completed, failed, canceled and rejected. Its output is an artifact made of parts. See [9.3](weeks/week-09-frameworks-and-protocols.md#93-agent-to-agent-protocols-and-interoperability).
@@ -1310,3 +1382,7 @@ A tool that fits how the agent actually works instead of copying one API endpoin
 
 **Workspace (Claude API)**  
 A unit with its own API key, rate limits and monthly spend limit. Workspace limits can be set lower than the organisation's, never higher. Separate dev, staging and production workspaces keep an eval sweep from eating the production batch's rate limit only if the non-production ones are capped below the organisation's limit, which all workspaces share. See [9.6](weeks/week-09-frameworks-and-protocols.md#96-deploying-an-agent).
+
+**WORM storage**  
+Write once, read many: storage that accepts new records but does not allow editing them. Audit records go there (or to object-lock storage or a separate service). See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
+

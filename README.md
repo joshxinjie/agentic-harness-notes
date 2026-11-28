@@ -29,8 +29,8 @@ Most examples use one running scenario: an agent that investigates forecast erro
 | 7 | [Evaluation II and iteration](weeks/week-07-evaluation-2-and-iteration.md) | Done |
 | 8 | [Multi-agent systems](weeks/week-08-multi-agent-systems.md) | Done |
 | 9 | [Frameworks and protocols](weeks/week-09-frameworks-and-protocols.md) | Done |
-| 10 | [Advanced capabilities](weeks/week-10-advanced-capabilities.md) | In progress |
-| 11 | Safety, alignment and governance | Coming |
+| 10 | [Advanced capabilities](weeks/week-10-advanced-capabilities.md) | Done |
+| 11 | [Safety, alignment and governance](weeks/week-11-safety-alignment-governance.md) | In progress |
 | 12 | Capstone | Coming |
 
 Reference:

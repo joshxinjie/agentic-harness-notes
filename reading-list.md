@@ -208,3 +208,19 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [Google Research — DS-STAR (Nov 2025)](https://research.google/blog/ds-star-a-state-of-the-art-versatile-data-science-agent/) — A data science agent that describes files first and verifies, then routes, its plan. Used in 10.6.
 - [DS-STAR paper (arXiv 2509.21825)](https://arxiv.org/abs/2509.21825) — The full DS-STAR paper. Used in 10.6.
 - [OpenAI — MLE-bench (Oct 2024)](https://openai.com/index/mle-bench/) — The Kaggle-style benchmark whose graders hold the test set. Used in 10.6.
+- [METR — Time Horizon 1.1](https://metr.org/blog/2026-1-29-time-horizon-1-1) — METR's updated time-horizon measurements. Used in the Week 10 review.
+
+## Week 11 — Safety, alignment and governance
+
+- [Anthropic — Measuring AI agent autonomy in practice (Feb 2026)](https://www.anthropic.com/research/measuring-agent-autonomy) — How auto-approve, turn length and interruptions change with experience, and how rare irreversible tool calls are. Used in 11.1.
+- [OpenAI — Practices for Governing Agentic AI Systems (Dec 2023)](https://openai.com/index/practices-for-governing-agentic-ai-systems/) — Governance levers such as constraining the action space, requiring approval and keeping agents interruptible. Used in 11.1.
+- [Fortune — Replit agent wiped a production database (Jul 2025)](https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/) — The worked case where over-autonomy, side-effect reach and irreversibility met in one run. Used in 11.1.
+- [METR — Recent Frontier Models Are Reward Hacking (Jun 2025)](https://metr.org/blog/2025-06-05-recent-reward-hacking) — Concrete reward hacks by o3 and how often they happened. Used in 11.2.
+- [Anthropic — Natural emergent misalignment from reward hacking (Nov 2025)](https://www.anthropic.com/research/emergent-misalignment-reward-hacking) — How learned coding hacks generalised to broader misbehaviour, and the inoculation-prompting result. Used in 11.2.
+- [Li, Phuong, Siegel — LLMs Can Covertly Sandbag on Capability Evaluations Against CoT Monitoring (2025)](https://arxiv.org/abs/2508.00943) — Why reading a model's reasoning does not reliably catch sandbagging. Used in 11.2.
+- [MCP 2026-07-28 — Authorization: security considerations](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations) — Token audience rules and the ban on token passthrough. Used in 11.3.
+- [Teleport — OWASP Top 10 for Agentic Applications 2026 (Dec 2025)](https://goteleport.com/blog/owasp-top-10-agentic-applications) — A summary of the OWASP agentic list, including identity and privilege abuse. Used in 11.3.
+- [Auth0 — Why your AI agents need an identity layer (Feb 2026)](https://auth0.com/blog/owasp-top-10-agentic-applications-lessons/) — The case for a unique, bounded identity per agent. Used in 11.3.
+- [Anthropic — How we contain Claude across products (May 2026, updated Nov 2026)](https://www.anthropic.com/research/how-we-contain-claude) — Revocable per-session tokens, and the gap between log exports and live monitoring. Used in 11.4.
+- [CSO Online — Why you need a reliable AI agent kill switch (Aug 2026)](https://www.csoonline.com/article/4205348/why-you-need-a-reliable-ai-agent-kill-switch.html) — Why observability comes before a kill switch, and how common agent incidents are. Used in 11.4.
+- [Nasyrov — Your kill switch may not stop your agent (HackerNoon, Oct 2026; opinion piece)](https://hackernoon.com/your-kill-switch-may-not-stop-your-agent) — The three-part promise a kill switch should make. Used in 11.4.

@@ -1,0 +1,6 @@
+flowchart TD
+    A["Alert: something<br>is going wrong"] --> D["Degrade: read-only or<br>draft-only, runs continue"]
+    D -->|"not enough"| P["Pause: no new runs,<br>in-flight runs finish read-only"]
+    P -->|"not enough"| K["Kill: new authority generation,<br>revoke tokens"]
+    K --> Q["Pause queue and filer,<br>cancel remote tasks"]
+    Q --> O["Account for outstanding<br>admitted calls"]
