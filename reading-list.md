@@ -8,7 +8,7 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [OpenAI — A practical guide to building agents (2025, PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) — Three tests for when to build an agent; check the idea before committing; one agent before many.
 - [Wang et al. — The Long-Horizon Task Mirage? Diagnosing Where and Why Agentic Systems Break (Apr 2026)](https://arxiv.org/html/2604.11978v1) — The HORIZON benchmark: success falls off a cliff as tasks get deeper, and planning and memory failures dominate long tasks. Evidence for the cost of autonomy, and background for Weeks 3 and 7.
 - [Simon Willison — "An LLM agent runs tools in a loop to achieve a goal" (Sep 2025)](https://simonwillison.net/2025/Sep/18/agents/) — The one-line definition of an agent used throughout these notes.
-- [Anthropic — Measuring AI agent autonomy in practice (Feb 2026)](https://www.anthropic.com/research/measuring-agent-autonomy) — Treats autonomy as a spectrum you can measure, not a yes-or-no.
+- [Anthropic — Measuring AI agent autonomy in practice (Feb 2026)](https://www.anthropic.com/research/measuring-agent-autonomy) — Treats autonomy as a spectrum you can measure, not a yes-or-no. Also used in 11.1, for how auto-approve, turn length and interruptions change with experience, and how rare irreversible tool calls are.
 - [Anthropic — How tool use works](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works) — The standard five-step tool loop and the message format.
 - [Anthropic — Define tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) — Tool schema fields, the 3–4-sentence description rule with good and poor examples, `tool_choice`, and how definitions end up in the system prompt. Also the basis for 4.2's description and parameter rules.
 - [Anthropic — Stop reasons and fallback](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) — Every `stop_reason` and what the harness should do about it, including `pause_turn`, a `max_tokens` cut-off mid tool call, and the empty `end_turn`. The main text behind 2.5.
@@ -212,7 +212,6 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 
 ## Week 11 — Safety, alignment and governance
 
-- [Anthropic — Measuring AI agent autonomy in practice (Feb 2026)](https://www.anthropic.com/research/measuring-agent-autonomy) — How auto-approve, turn length and interruptions change with experience, and how rare irreversible tool calls are. Used in 11.1.
 - [OpenAI — Practices for Governing Agentic AI Systems (Dec 2023)](https://openai.com/index/practices-for-governing-agentic-ai-systems/) — Governance levers such as constraining the action space, requiring approval and keeping agents interruptible. Used in 11.1.
 - [Fortune — Replit agent wiped a production database (Jul 2025)](https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/) — The worked case where over-autonomy, side-effect reach and irreversibility met in one run. Used in 11.1.
 - [METR — Recent Frontier Models Are Reward Hacking (Jun 2025)](https://metr.org/blog/2025-06-05-recent-reward-hacking) — Concrete reward hacks by o3 and how often they happened. Used in 11.2.
