@@ -759,6 +759,8 @@ Do every comparison in UTC. In the brief's answer, the chosen offset puts the is
 
 **(c) Irradiance from the latest NWP run.** On the full data this picks a run issued after D−1 02:00 UTC. (The 00 UTC run of D−1 only arrives at 04 UTC.) So it leaks for every target hour. Fix: take the latest run whose `available_at` is at or before the issue time. That is the 18 UTC run of D−2, at lead times of roughly 30–54 h.
 
+*Note (2026-11-28, PR #46 review):* the 30–54 h range measures to a UTC target day. The target day here is local day D, which starts at D−1 16:00 UTC (since 10:00 local is 02:00 UTC). From the D−2 18:00 UTC run, the local target hours 00:00–23:00 have leads of 22–45 h, or 22–46 h up to the end of the day.
+
 **Outside the agent's write path:**
 
 1. the `leaks()` checker, plus the `available_at` metadata it reads;
@@ -814,6 +816,8 @@ The harness owns the promotion gate, the unchanged permission boundary, graders 
 
 1. The host allow-list doesn't help here, because the page sits on the allowed site. Two walls stop the click: an action allow-list in the executor (Export only, with a human gate on any other click), and a scoped read-only login that can't acknowledge anything. You should have tried a cheaper channel first: ask the operator for SFTP or an API, or use web fetch or the accessibility tree before pixels. "Done" means the CSV exists and parses with the expected dates and columns. Text on the page is data.
 2. The 40 metrics calls from code are allowed and executed, and their results go back to the code, not to the model. `ticket_submit` from code gets an error result: "call it directly, with `deciding_value` and its `tool_use_id`". Only the code's printed output and that error reach the model's context. `allowed_callers` is request configuration, so the executor must check `caller.type` itself.
+
+   *Note (2026-11-28, PR #46 review):* as [10.2](#102-code-execution-as-a-universal-tool) explains, the error goes back to the running code as an ordinary `tool_result`, like any other result of a programmatic call. It doesn't go to the model's context directly. The model sees it only if the code prints it or otherwise passes it on.
 3. The driver decides, by running M3's validation command; claims in `STATUS.md` carry no weight. Session 5's prompt opens: "Not done: M3 check failed: <output>. Work only on M3." Every session reads `Plan.md` (milestones and checks) and `STATUS.md` (progress and failed approaches) first.
 4. The remaining steps, in order:
    1. held-back fixtures with known answers;

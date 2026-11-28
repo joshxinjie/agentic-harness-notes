@@ -125,6 +125,8 @@ OpenAI's governance paper names the same levers: "Constraining the Action-Space 
 **(1) The six actions** (reversibility / blast radius / undo / gate):
 
 - **`ticket_file`:** compensable / shared internal / close it and post a correction / human.
+
+  *Note (2026-11-28, PR #46 review):* this blast radius disagrees with the effects table above, which marks `ticket_file` as external because people outside the run see the ticket. The executor sends a call to the human gate only if it is irreversible or external. So under "compensable / shared internal", the executor would file the ticket after only a snapshot and a budget unit, with no human. To get the human gate this answer asks for, keep `ticket_file` external as in the table.
 - **`memory_write` to `sites/PVA-03.md`:** reversible if the folder is versioned / shared internal, because every later run reads it / `git revert` / budget, plus review for any procedural line.
 - **Deleting `runs/` older than 30 days:** irreversible as written / shared internal, because those runs are your replay cassettes ([5.5](week-05-control-safety-reliability.md#55-observability-tracing-logging-trajectories-replaying-runs)) and eval fixtures / none / this should not be an agent action at all.
 - **"Acknowledge" on the portal:** irreversible / external / none / human.
@@ -138,6 +140,8 @@ OpenAI's governance paper names the same levers: "Constraining the Action-Space 
 3. If the only writes are Insert or Update, on staging, inside a transaction, return reversible.
 4. If there are no write nodes at all, return read.
 5. If parsing fails, return irreversible.
+
+*Note (2026-11-28, PR #46 review):* these rules leave some valid statements unclassified. For example, `UPDATE staging.actuals SET actual_mw = 0` outside a transaction fails rule 3 and rule 4, and it parses, so rule 5 doesn't apply either. Read rule 5 as "otherwise return irreversible": parse failures and every statement not explicitly matched as read or reversible are irreversible. The statement text can't show whether a transaction is open, so the executor must pass that state in from the session. Add that staging `UPDATE` outside a transaction to the tests; it should return irreversible.
 
 The test case `WITH x AS (DELETE … RETURNING *) SELECT …` is the trap. A check on the first keyword says "read", but the tree walk finds the Delete.
 
@@ -474,21 +478,24 @@ The executor checks the control plane before every tool call:
 
 ```python
 def admit(call, st):                       # executor, before every tool call
-    c = control.get("investigator")        # {gen, mode}; outside agent's write path
-    if c.mode == "off" or st.gen != c.gen:
-        raise Halted(f"authority revoked (gen {c.gen})")   # status: halted
-    if c.mode == "draft_only" and call.name in SIDE_EFFECT:
-        return ToolError("Writes paused by operator. Finish with findings; do not retry.")
-    ledger.admit(call.id, st.gen)          # persisted BEFORE dispatch
+    with control.txn("investigator") as c: # {gen, mode}; outside agent's write path
+        if c.mode == "off" or st.gen != c.gen:
+            raise Halted(f"authority revoked (gen {c.gen})")   # status: halted
+        if c.mode == "draft_only" and call.name in SIDE_EFFECT:
+            raise ToolError("Writes paused by operator. Finish with findings; do not retry.")
+        ledger.admit(call.id, st.gen)      # persisted BEFORE dispatch, same txn
 
 def kill(scope):
-    control.bump_gen(scope, mode="off")    # stale workers fail admit()
+    with control.txn(scope) as c:
+        c.bump_gen(mode="off")             # stale workers fail admit()
     broker.revoke(scope)                   # tokens die even if a worker ignores admit()
     queue.pause(scope); filer.pause(scope); a2a.cancel_open(scope)
     return ledger.outstanding(scope)       # admitted but unacknowledged calls
 ```
 
 The generation number is the important detail. Every run records the generation it started under. The sweeper, the retry path and the resume path all go through `admit()`, so an old worker that wakes up after the kill is rejected. Token revocation is the second wall: it works even if some code path skips the check.
+
+*Note (2026-11-28, PR #46 review):* two details of the sketch were corrected. First, the draft-only branch now raises `ToolError` instead of returning it. As with the side-effect budget error in [11.1](#111-agent-safety-concerns), the executor turns the raised error into an error tool result without dispatching the call, and nothing is written to the ledger. Before, a caller running `admit(call, st); dispatch(call)` went ahead anyway. Second, the generation check and the ledger admission now happen in one transaction, and `kill()` bumps the generation under the same lock. Without that, a worker could read the old generation, pause, and admit a call after `kill()` had already returned its outstanding list. That call would then be neither rejected nor counted. Now every admission either commits before the bump, and so shows up in `ledger.outstanding()` until it is acknowledged, or sees the new generation and fails.
 
 Anthropic's write-up on containing Claude shows the same split. Cowork's per-session token "can be revoked independently of the user's". The same piece admits that pull-based log exports are "not the same as live monitoring", and you cannot stop quickly what you cannot see.
 
