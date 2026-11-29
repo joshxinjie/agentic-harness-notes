@@ -1,0 +1,38 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-11-29",
+  "input_tokens": 636704,
+  "output_tokens": 916,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-10-advanced-capabilities.md",
+   "weeks/week-11-safety-alignment-governance.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 127839,
+  "pr": 46,
+  "review_number": 3,
+  "closing_review": true,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "b652e1f6b6e152dec43c67b0f390bb4ffefb7bf8"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "Approve. All 10 earlier findings are addressed in the current files, including the corrective notes. No new reportable issues found in this closing review. Ran python -m pytest -q: 31 passed; link checker: bad 0. External sources were not checked offline.",
+  "findings": []
+ }
+}
