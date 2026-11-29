@@ -1,0 +1,57 @@
+{
+ "review": "2026-11-28-pr46-gpt-2.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-11-29",
+ "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+ "response": {
+  "schema_version": 1,
+  "summary": "I accepted all 3 findings (0 modified, rejected or deferred). Each fix is a dated note in the lesson. Look at F1 first. It is the biggest change: the 11.4 sketch now runs every admission check against four controls (fleet, harness, site, run), one transaction locks all four, and the ledger stores the scopes with each admitted call. I tested the sketch on a fake control plane with 8 workers. F2 adds a `scopes` field to the 11.3 audit record. F3 adds a note saying an explicit \"no improvement\" verdict sends no notification. Tests: 31 passed, link checker bad 0. One shell command (sed plus a changelog append) was blocked by permissions, so I made those edits with the Edit tool.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "accept",
+    "reason": "Correct. admit() locked only \"investigator\" while kill(scope) bumped the scope it was given, so kill(\"fleet\") changed a control no worker checked. scopes_of(st) now returns fleet, harness:<hash>, site:<id> and run:<id>. admit() locks all four in one transaction, checks the per-scope generation st.gen[s], and records the scopes in the ledger, so outstanding(scope) finds the call under any kill. The dated note says every component must read a scope the same way, with fleet covering every worker.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (11.4 sketch + dated note); CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/run.py: fake control, 8 workers. Site kill halts only that site's workers; kill(fleet) halts all; threaded race: 384 calls admitted, 0 missing from outstanding()."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "Correct. The record had no field saying which scope an action used, yet entitlement_diff builds (principal, scope) pairs from it. I added \"scopes\":[\"tickets:write\"] to the sample record, plus a dated note: the trusted executor writes the scopes each call consumed, and the reader's read-only calls need records too, or every read scope looks unused. The worked answer now says the pairs come from each record's principal and scopes.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (11.3 record, note, worked answer line); CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/ent.py: one used read scope, unused curtailment:read, tickets:write used by both. It reports curtailment:read unused and tickets:write shared."
+    }
+   },
+   {
+    "finding_id": "F3",
+    "decision": "accept",
+    "reason": "Correct. 10.5 and the exercise (line 844) notify only on a request, a failure or a silent success. An explicit verdict is not silent, and no failure status is assigned to it. The brief's text stays as the record, and a dated note says the verdict stays quiet, like an all-clear. The note links to 10.5's real anchor (#105-scheduled-and-autonomous-agents).",
+    "changes": "weeks/week-10-advanced-capabilities.md (integrative answer (a) note); CHANGELOG.md",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read week-10 lines 649, 655 and 844 against 858; link checker bad 0."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 31 passed. python tools/check_links.py .: bad 0."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "sed … — 4 commands (&&); pipe; redirect"
+  }
+ ]
+}
