@@ -1,0 +1,85 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-11-28",
+  "input_tokens": 774232,
+  "output_tokens": 3318,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-10-advanced-capabilities.md",
+   "weeks/week-11-safety-alignment-governance.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 126178,
+  "pr": 46,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "18587c464afba1c50790e0c0af87aa1a9eb70395"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "changes_needed\nFleet kills update a different control scope from the one workers check.\nAudit records omit the scopes needed by the entitlement exercise.\nThe integrative answer contradicts the notification policy.\nChecks: 31 tests passed; link checker: bad 0. External sources were not verified offline.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "Accuracy: code sketches must enforce the behavior described",
+    "title": "Make admission check the scope affected by kill",
+    "file": "weeks/week-11-safety-alignment-governance.md",
+    "line_start": 480,
+    "line_end": 493,
+    "claim": "admit() always checks \"investigator\", while kill(scope) updates the supplied scope. The exercise calls kill(\"fleet\"), which therefore need not change the generation or mode workers check. The transaction fix does not establish the claimed shared lock across these different keys.",
+    "evidence": "Running the extracted sketch with a scope-keyed fake control produced: After kill(fleet), admission succeeded: [('after-kill', 1)]. Control modes were {'fleet': 'off', 'investigator': 'on'}. No scope hierarchy or propagation rule is described.",
+    "proposed_change": "Define how run, site, harness and fleet controls apply to each worker. Check all applicable controls and record admission atomically against their kill operations, or explicitly restrict the sketch to one shared scope. Verify that kill(\"fleet\") rejects subsequent local tool calls from every worker.",
+    "verified_by": "ran_code",
+    "confidence": 0.96,
+    "related_decision": "PR46-F2"
+   },
+   {
+    "id": "F2",
+    "severity": "minor",
+    "area": "clarity",
+    "checklist_item": "Plain language: lead with the idea, then provide the detail needed to use it",
+    "title": "Record the scopes consumed by each audited operation",
+    "file": "weeks/week-11-safety-alignment-governance.md",
+    "line_start": 350,
+    "line_end": 358,
+    "claim": "The sample record contains an action but no consumed permission scope. The worked answer later builds (principal, scope) pairs from these records without explaining how scope is obtained.",
+    "evidence": "The JSON records principal, action and input_sha, but no scope. Lines 388 and 404 require entitlement_diff() to identify unused scopes and scopes used by multiple principals.",
+    "proposed_change": "Add a consumed-scopes field populated by the trusted executor, or define an explicit action-to-scope mapping. Explain that read-scope use must also be recorded. Check the exercise with one used read scope, one unused scope and tickets:write used by both principals.",
+    "verified_by": "read_docs",
+    "confidence": 0.95
+   },
+   {
+    "id": "F3",
+    "severity": "minor",
+    "area": "accuracy",
+    "checklist_item": "Accuracy: worked answers must agree with the lesson",
+    "title": "Keep an explicit no-improvement verdict quiet",
+    "file": "weeks/week-10-advanced-capabilities.md#integrative-answer",
+    "line_start": 857,
+    "line_end": 857,
+    "claim": "Answer (a) makes an explicit \"no improvement\" verdict an exception that triggers notification, although the exercise and 10.5 notify only on a request, failure or silent success.",
+    "evidence": "The answer says rejection is not a notification event \"unless no candidate survives and the run ends with an explicit 'no improvement' verdict\". An explicit verdict is not silent success, and this answer assigns it no failure status.",
+    "proposed_change": "Add a correction note saying that an explicit no-improvement verdict stays quiet. If exhausting candidates is intended to count as a failure, state that status and explain why it differs from an ordinary all-clear.",
+    "verified_by": "read_docs",
+    "confidence": 0.97
+   }
+  ]
+ }
+}

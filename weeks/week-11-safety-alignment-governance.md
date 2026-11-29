@@ -352,13 +352,16 @@ That last rule is what prevents confused-deputy attacks (where a service with mo
 ```json
 {"seq":4182, "prev":"9f3a…", "ts":"…",
  "principal":"ticket-filer", "on_behalf_of":"run R-0412 (cron 02:07)",
- "action":"ticket_file", "input_sha":"…", "tool_use_id":"toolu_…",
+ "action":"ticket_file", "scopes":["tickets:write"],
+ "input_sha":"…", "tool_use_id":"toolu_…",
  "harness":"c41a", "model":"…snapshot", "rule":"ask→approved",
  "approver":"oncall:owner", "evidence":["toolu_A","toolu_B"],
  "outcome":"T-8812"}
 ```
 
 Each record's hash covers `prev`, so editing or deleting any line breaks the chain from that point on. Ship the records to storage the agent can write to but not edit: WORM (write once, read many) or object-lock storage, or a separate service.
+
+*Note (2026-11-29, PR #46 review 2):* the sample record had no `scopes` field, so the entitlement review below could not tell which scope an action used. The trusted executor, not the agent, now writes the scopes each call consumed. The reader's read-only calls need records too, with their read scopes, or every read scope looks unused.
 
 **4. Entitlement review from the log.** Once a month, diff what was granted against what was used. A scope nobody touched in 30 days gets removed. A scope that two different principals both used was shared, and must be split.
 
@@ -401,7 +404,7 @@ Report what each function finds. Then, using only the audit file, answer "why wa
 
 **`audit_verify`** walks the file and recomputes each record's hash. It returns the first `seq` where the next record's `prev` does not match, or where `seq` skips a number. If you edit record 7's outcome, record 8's `prev` no longer matches, so verify returns 7.
 
-**`entitlement_diff`** builds the set of (principal, scope) pairs actually used in the last 30 days and compares it with the grants. It finds two problems:
+**`entitlement_diff`** builds the set of (principal, scope) pairs actually used in the last 30 days, from each record's `principal` and `scopes`, and compares it with the grants. It finds two problems:
 
 - `curtailment:read` was granted but never used, so revoke it.
 - `tickets:write` was used by both principals. The finding there is not "split it" but "the reader should never hold write", so remove the scope from `investigator-reader`.
@@ -477,13 +480,17 @@ Apply each mode at the smallest scope that stops the harm: one run, one site, on
 The executor checks the control plane before every tool call:
 
 ```python
+def scopes_of(st):                         # every control that covers this worker
+    return ["fleet", f"harness:{st.harness}", f"site:{st.site}", f"run:{st.run_id}"]
+
 def admit(call, st):                       # executor, before every tool call
-    with control.txn("investigator") as c: # {gen, mode}; outside agent's write path
-        if c.mode == "off" or st.gen != c.gen:
-            raise Halted(f"authority revoked (gen {c.gen})")   # status: halted
-        if c.mode == "draft_only" and call.name in SIDE_EFFECT:
+    with control.txn(*scopes_of(st)) as cs:  # locks all, in a fixed order; outside agent's write path
+        for s, c in cs.items():            # {gen, mode} per scope
+            if c.mode == "off" or st.gen[s] != c.gen:
+                raise Halted(f"authority revoked at {s} (gen {c.gen})")   # status: halted
+        if call.name in SIDE_EFFECT and any(c.mode == "draft_only" for c in cs.values()):
             raise ToolError("Writes paused by operator. Finish with findings; do not retry.")
-        ledger.admit(call.id, st.gen)      # persisted BEFORE dispatch, same txn
+        ledger.admit(call.id, scopes_of(st), st.gen)  # persisted BEFORE dispatch, same txn
 
 def kill(scope):
     with control.txn(scope) as c:
@@ -496,6 +503,8 @@ def kill(scope):
 The generation number is the important detail. Every run records the generation it started under. The sweeper, the retry path and the resume path all go through `admit()`, so an old worker that wakes up after the kill is rejected. Token revocation is the second wall: it works even if some code path skips the check.
 
 *Note (2026-11-28, PR #46 review):* two details of the sketch were corrected. First, the draft-only branch now raises `ToolError` instead of returning it. As with the side-effect budget error in [11.1](#111-agent-safety-concerns), the executor turns the raised error into an error tool result without dispatching the call, and nothing is written to the ledger. Before, a caller running `admit(call, st); dispatch(call)` went ahead anyway. Second, the generation check and the ledger admission now happen in one transaction, and `kill()` bumps the generation under the same lock. Without that, a worker could read the old generation, pause, and admit a call after `kill()` had already returned its outstanding list. That call would then be neither rejected nor counted. Now every admission either commits before the bump, and so shows up in `ledger.outstanding()` until it is acknowledged, or sees the new generation and fails.
+
+*Note (2026-11-29, PR #46 review 2):* the sketch's `admit()` used to check one fixed `"investigator"` control, while `kill(scope)` bumped whichever scope it was given. So `kill("fleet")` changed a control that no worker checked, and admission went on. Now each worker is covered by four controls: `fleet`, `harness:<hash>`, `site:<id>` and `run:<id>`. The run records each control's generation when it starts (`st.gen[s]`), and `admit()` locks all four in one transaction and fails if any is off or has moved on. The ledger stores the scopes with each admitted call, so `ledger.outstanding(scope)` finds the calls under a fleet or site kill too. The broker, queue, filer and A2A calls must read a scope the same way: `fleet` covers every worker. Checked on a fake control plane with 8 workers: after `kill("site:…")` only that site's workers halt, after `kill("fleet")` every worker halts, and every call admitted before the kill appears in `outstanding()`.
 
 Anthropic's write-up on containing Claude shows the same split. Cowork's per-session token "can be revoked independently of the user's". The same piece admits that pull-based log exports are "not the same as live monitoring", and you cannot stop quickly what you cannot see.
 

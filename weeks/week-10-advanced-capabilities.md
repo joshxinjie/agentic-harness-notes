@@ -856,6 +856,8 @@ For each fault, say which component catches it, when, and what the notification 
 The brief's answer covers the three planted faults and the closing question; it gives no full code.
 
 - **(a) The centred rolling mean.** The executor runs `leaks()` before any backtest and rejects the feature with a problem, a fix and the data ("reads t+1 actuals; use a trailing window on a 48-h lag"). So the +4% is never measured. This is not a notification event, unless no candidate survives and the run ends with an explicit "no improvement" verdict.
+
+  *Note (2026-11-29, PR #46 review 2):* the "unless" above contradicts the exercise and [10.5](#105-scheduled-and-autonomous-agents), which notify only on a request, a failure or a silent success. An explicit "no improvement" verdict is none of these: like an all-clear, it is a real outcome, so it stays quiet.
 - **(b) The cron plus a manual fire.** The ledger key (job, 2026-W48) plus the lease means the second fire merges, with no notification.
 - **(c) Session 3 claims "done".** The harness runs M4's check, the status stays failing, and session 4 is told why. If the sessions run out, the status is `budget`, and the owner reads "W48 stopped at M4: <check output>".
 
