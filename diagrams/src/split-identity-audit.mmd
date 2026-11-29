@@ -1,0 +1,8 @@
+flowchart TD
+    B["Broker mints a run token:<br>reader identity, one site,<br>expires with the run"] --> R["Agent process<br>(investigator-reader)"]
+    R -->|"validated request"| F["Privileged step<br>(ticket-filer)"]
+    F --> T["Effect: ticket filed"]
+    R --> L["Audit record per effect,<br>hash-chained"]
+    F --> L
+    L --> W["Storage the agent<br>cannot edit (WORM)"]
+    W --> M["Monthly review:<br>granted vs used"]
