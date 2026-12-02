@@ -1,0 +1,35 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-02",
+  "input_tokens": 246987,
+  "output_tokens": 575,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "review/config.yaml"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 26257,
+  "pr": 49,
+  "review_number": 1,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "b8e7f120d98ed483c6f9291ced7fe20113035f04"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve — No findings. Config parses with project cap 240000 and PR cap unchanged. The stated character budget leaves 71,576 characters of headroom. Ran python -m pytest -q: 31 passed; link checker: bad 0. The external harness pack calculation and live review were not independently rerun.",
+  "findings": []
+ }
+}
