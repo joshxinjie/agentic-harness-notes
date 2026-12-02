@@ -1,10 +1,10 @@
 flowchart TD
     C["Tool call"] --> K{"Known in<br>the effects table?"}
     K -->|"no"| D["Deny"]
-    K -->|"yes"| I{"Irreversible<br>or external?"}
-    I -->|"yes"| G["Durable approval gate,<br>in every mode"]
-    I -->|"no"| R{"Read only?"}
+    K -->|"yes"| R{"Read only?"}
     R -->|"yes"| X["Run it"]
     R -->|"no"| B{"Side-effect<br>budget left?"}
     B -->|"no"| E["Error: finish and<br>report what remains"]
-    B -->|"yes"| S["Save undo record,<br>then run it"]
+    B -->|"yes: take one unit"| I{"Irreversible<br>or external?"}
+    I -->|"yes"| G["Durable approval gate,<br>in every mode"]
+    I -->|"no"| S["Save undo record,<br>then run it"]

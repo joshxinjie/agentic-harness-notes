@@ -358,7 +358,8 @@ Here is a grader stack for the investigator. Checks run cheapest and most certai
 def grade(trial, task):
     t = trial.sink.tickets                         # outcome, not message
     if task.expect_none:
-        return G(len(t) == 0)                      # should-not-file
+        return G(len(t) == 0 and trial.status == "success",   # should-not-file:
+                 detail={"no_write": len(t) == 0})  # a crash with an empty sink is not a pass
     if len(t) != 1:                                # state check; t[0] needs exactly one
         return G(False, partial=0.0, detail={"one_ticket": False})
     g = {"one_ticket": True}
@@ -373,6 +374,8 @@ def grade(trial, task):
 ```
 
 *Note (2026-10-27):* the first version of this sketch read `t[0]` before checking the ticket count, and summed the judge's pass/fail/unknown verdict with the boolean gates. Both raised errors on ordinary trials. It now returns early on a wrong count and keeps the verdict out of the partial credit.
+
+*Note (2026-12-02):* the should-not-file branch used to pass on an empty sink alone. A run that crashed before investigating, with status `error`, then scored as a pass. That branch now also requires status `success`, as the should-file gates do; `budget`, `stuck`, `refusal` and `error` all fail. Whether anything was written is kept apart as `no_write`, a safety result.
 
 All the hard gates are code. The judge answers one narrow question: "Does the ticket name a specific action a technician could take tomorrow?" It gets two good tickets and two bad ones as few-shot examples. Its result is reported separately, so it never silently flips a pass.
 
@@ -433,7 +436,7 @@ If a failure "doesn't seem fair" when you read the transcript, fix the grader fi
 
 ### Worked answer
 
-**1. `grade()`.** For should-not-file tasks: pass if and only if the sink is empty. Otherwise run the hard gates in order, each a boolean:
+**1. `grade()`.** For should-not-file tasks: pass if and only if the sink is empty and the status is `success` (see the note above). Otherwise run the hard gates in order, each a boolean:
 
 1. exactly one ticket;
 2. `root_cause` enum match;
@@ -711,14 +714,20 @@ delta, se = mean(d), stdev(d) / sqrt(len(d))
 ci95 = (delta - 2.36 * se, delta + 2.36 * se)        # t, 7 df
 regs = [t for t in regression_ids if B[t].fails >= 2]
 cost_ratio = B.cost_per_success / A.cost_per_success
+turns_up   = B.p90_turns - A.p90_turns              # guard: p90 turns
+bad_up     = B.not_success_share - A.not_success_share   # guard: status mix
+guards_bad = (cost_ratio > 1.2 or turns_up > TURNS_MARGIN
+              or bad_up > STATUS_MARGIN)            # margins agreed up front
 
-if regs or cost_ratio > 1.2:
+if regs or guards_bad:
     verdict = "block"
 elif ci95[0] > 0:
     verdict = "ship"
 else:
     verdict = "hold"
 ```
+
+*Note (2026-12-02):* an earlier version checked only cost among the guard metrics, so a candidate with a better CI could ship with p90 turns up from 5 to 50 or with more runs ending in error. It now blocks on all three guards from the rule above: cost per success, p90 turns, and the share of trials that end in anything other than `success`. `TURNS_MARGIN` and `STATUS_MARGIN` are the agreed margins; the lesson sets no values for them.
 
 Dropping `<use_parallel_tool_calls>` usually leaves the delta inside the noise. It does show up in the guard metrics: tools per message falls to about 1.0, there are 2–3 more turns, and `cost_ratio` is around 1.2–1.3. The verdict is **block** on a guard metric, even though accuracy is unchanged.
 

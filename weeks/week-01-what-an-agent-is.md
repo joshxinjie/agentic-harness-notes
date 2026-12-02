@@ -85,8 +85,8 @@ answer = llm(f"Here is the last 7 days of forecast vs actual: {table}. Is it dri
 
 # Level 1: workflow — your code fixes the path
 stats   = compute_error_metrics(site)          # plain code
-verdict = llm(f"MAE={stats.mae}, bias={stats.bias}. Drift or not?")
-if "drift" in verdict.lower():
+verdict = llm(f"MAE={stats.mae}, bias={stats.bias}. Answer with exactly one word: drift or stable.")
+if verdict.strip().lower() == "drift":         # exact label, not a substring
     report = llm(f"Draft an alert: {stats}")
 
 # Level 2: agent — the model picks the path
@@ -94,11 +94,16 @@ tools = [query_forecast_db, query_weather_api, compute_metrics, send_alert]
 msgs  = [user("Is the forecast for site X still trustworthy? Investigate and act.")]
 while True:
     resp = llm(msgs, tools=tools)
+    msgs.append(assistant(resp))                # the request goes in before its results
     if not resp.tool_calls:
         break                                   # model decided it is done
-    for call in resp.tool_calls:
-        msgs.append(tool_result(call, run(call)))  # harness runs the tool, feeds the result back
+    results = [tool_result(call, run(call)) for call in resp.tool_calls]
+    msgs.append(user(results))                  # harness runs the tools, feeds the results back
 ```
+
+*Note (2026-12-02):* an earlier version tested `"drift" in verdict.lower()`, which is also true for "No drift detected" and so drafted an alert on a stable forecast. It now asks for one exact label and compares the whole answer; [2.4](week-02-core-mechanics.md#24-structured-outputs-and-schemas) shows the sturdier way, a schema with a fixed set of values.
+
+*Note (2026-12-02):* the Level 2 loop also left out the model's own reply, so the next call held tool results with no tool request before them, the pairing error in [1.2's common mistakes](#12-the-agent-loop). Each reply now goes into the transcript before its results, as in 1.2.
 
 Level 2 might query the database, notice a gap in the data, decide to check the weather API for a cloud event, and only then compute metrics. Or it might do something dumb. That variability is what you buy with autonomy.
 
