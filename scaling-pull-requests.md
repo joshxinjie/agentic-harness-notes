@@ -37,7 +37,7 @@ import json, datetime as dt
 prs = json.load(open("merged.json"))
 t = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 hrs = sorted((t(p["mergedAt"]) - t(p["createdAt"])).total_seconds() / 3600 for p in prs)
-at = lambda f: round(hrs[int(len(hrs) * f)])
+at = lambda f: round(hrs[int(len(hrs) * f)]) if hrs else "n/a"
 print(len(prs), "merged; hours to merge at 25/50/75/90%:", at(.25), at(.5), at(.75), at(.9))
 months = {}
 for p in prs:
@@ -46,23 +46,26 @@ print(dict(sorted(months.items())))
 PY
 ```
 
-The script reads the list `gh` saved and prints the four marks and a count per month.
+The script reads the list `gh` saved and prints the four marks and a count per month. With no merged PRs yet, the marks read "n/a".
 
-On GitLab, the same numbers come from the API. Open any page of the project while signed in, open the browser console, set `PATH` to the project's path, and paste this. It uses your own session and changes nothing:
+On GitLab, the same numbers come from the API. Open any page of the project while signed in, open the browser console, set `PATH` to the project's path, and paste this. It uses your own session, reads every page of results, and changes nothing:
 
 ```javascript
 const PATH = 'group/subgroup/project';  // the project's path, as in its URL
 const P = '/api/v4/projects/' + encodeURIComponent(PATH);
 const get = u => fetch(P + u).then(r => r.json());
-let merged = [];
-for (let p = 1; p < 20; p++) {
-  const page = await get('/merge_requests?state=merged&per_page=100&page=' + p);
-  merged = merged.concat(page);
-  if (page.length < 100) break;
-}
+const getAll = async u => {  // follows the pages until one comes back short
+  let all = [];
+  for (let p = 1; ; p++) {
+    const page = await get(u + '&per_page=100&page=' + p);
+    all = all.concat(page);
+    if (page.length < 100) return all;
+  }
+};
+const merged = await getAll('/merge_requests?state=merged');
 const hrs = merged.map(m => (new Date(m.merged_at) - new Date(m.created_at)) / 36e5).sort((a, b) => a - b);
-const at = f => Math.round(hrs[Math.floor(hrs.length * f)]);
-const open = await get('/merge_requests?state=opened&per_page=100');
+const at = f => hrs.length ? Math.round(hrs[Math.floor(hrs.length * f)]) : 'n/a';
+const open = await getAll('/merge_requests?state=opened');
 const drafts = [];
 for (const m of open.filter(m => m.draft)) {
   const c = await get('/merge_requests/' + m.iid + '/commits?per_page=1');
@@ -107,7 +110,18 @@ The labs' examples assume a team that owns its data, reviews only to ship, and a
 | **Do results go to outsiders?** Scores, reports, a delivered model | A person who can defend each claim reviews what it rests on. Route those paths to an owner with CODEOWNERS | 8: no agent self-merge there |
 | **Is there less than about a month left?** | Take only habits 4–6. Write the rest into the handover as advice | 8, and AI review in CI |
 
-**AI review in CI** (practice 4, run automatically on every PR) is the next step once the habit works by hand. Before adding it, settle three things: where the model runs and whether that meets the data rules; how the API key is stored (a masked, protected CI secret); and that the CI runner's checkout holds none of the restricted data.
+**AI review in CI** (practice 4, run automatically on every PR) is the next step once the habit works by hand. Before adding it, settle three things: where the model runs and whether that meets the data rules; how the job gets the API key; and that the CI runner's checkout holds none of the restricted data.
+
+The key needs care on GitLab. A protected variable reaches a merge request pipeline only when both its branches are protected, both are in the same project, the person who starts it can push or merge to the target branch, and a project setting allows it. Pipelines from forks never get it.
+
+Ordinary feature branches aren't protected, so a review job on them can't read a protected key. Choose where the key lives as part of choosing the job: a job that runs only where the key is safe, or none. Where no such job exists, keep the AI first pass by hand.
+
+**API details**
+
+| What | Value |
+|---|---|
+| GitLab setting | Settings > CI/CD > Variables > "Allow merge request pipelines to access protected variables and runners" (Maintainer or Owner) |
+| Conditions | Source and target branches protected; same project; the person starting the pipeline has push or merge access to the target branch; never from forks |
 
 ## 4. One PR, end to end
 
@@ -119,7 +133,7 @@ The labs' examples assume a team that owns its data, reviews only to ship, and a
 2. **Plan.** The agent reads the code, tests and decision records without editing anything. You check its plan against the issue and note it there.
 3. **Agent codes.** It makes the change, runs the checks, and keeps the commands and output for the PR. A run that needs real data is done by a person.
 4. **AI first pass.** Run the AI review on your own branch. Fix each finding you can confirm, check each one you can't, and answer in the PR any you disagree with.
-5. **Open the PR.** Fill the template. Open it with no reviewers, so CODEOWNERS can add the owner, then add your reviewer.
+5. **Open the PR.** Fill the template. Open it with no reviewers, so code-owner assignment can add the owner where it's set up ([section 5](#5-starter-kit)); otherwise add the owner yourself. Then add your reviewer.
 6. **First review.** A peer reads it and verifies any AI notes they rely on.
 7. **Second review.** The second reviewer reads the diff and approves.
 8. **Merge** on green CI. A PR on an owner path waits for the owner's review first.
@@ -152,12 +166,26 @@ Copy these into a new project and adjust the commands.
 
 - [ ] **AI first pass on your own branch**: run before requesting review; each finding
       fixed, checked, or answered in this PR
-- [ ] Reviewers: open the PR with no reviewer first, so CODEOWNERS can add the owner
+- [ ] Reviewers: open the PR with no reviewer first, so code-owner assignment can add the owner;
+      if it isn't set up, add the owner yourself
 ```
 
 **The AI review itself.** A review skill or prompt that drafts comments a person must verify. Each finding gives its place (`path:line`), the claim in one sentence, the evidence, and whether it was checked or still needs checking. On a team with restricted data, it refuses to run where that data is mounted or staged. Give it a short "reviewing your own branch" mode: the reader is the author, and nothing is posted.
 
-**`CODEOWNERS`: routing, not gating.** List the paths that need an owner's eye: dependencies, CI, shared config, decision records, the agent's own instructions and skills. Leave "require code-owner approval" off, so no path is blocked while the owner is away. On GitLab, open the PR with no reviewer first: GitLab skips code-owner assignment if a reviewer is already set.
+**`CODEOWNERS`: routing, not gating.** List the paths that need an owner's eye: dependencies, CI, shared config, decision records, the agent's own instructions and skills. Leave "require code-owner approval" off, so no path is blocked while the owner is away.
+
+On GitLab, a `CODEOWNERS` file alone doesn't add owners as reviewers. A Maintainer has to turn on automatic code-owner assignment in the project's merge request settings, and only some plans and versions have it (below). Once it's on, GitLab adds the matching owners when a PR is opened ready, or a draft is marked ready, but skips it if the PR already has a reviewer.
+
+So open the PR with no reviewer first. Where the setting isn't available, the author adds the owner by hand.
+
+**API details**
+
+| What | Value |
+|---|---|
+| GitLab setting | Settings > Merge requests > Automatic reviewer assignment > "Automatically assign all code owners as reviewers" (Maintainer or Owner) |
+| Plans | Premium and Ultimate, on GitLab.com, Self-Managed and Dedicated |
+| Versions | 18.10 behind the `auto_assign_code_owner_reviewers` feature flag (off by default); generally available in 19.1 |
+| Skipped when | The PR is a draft; it already has a reviewer; no owner matches the changed files; the author can't set merge request metadata |
 
 **The weekly draft sweep.** Each Monday, list drafts whose newest commit is 7 or more days old (the GitLab snippet in [section 1](#1-measure-first) does this). Ask each author to merge, close, or add one line saying why it waits. Write the rule down where the team plans its work, so it isn't a surprise.
 
@@ -183,4 +211,6 @@ Add a row when a team takes up these habits, and fill in the result a sprint lat
 - Anthropic, [Claude Code best practices](https://code.claude.com/docs/en/best-practices): explore, plan, code, commit; ask for evidence, not claims.
 - Anthropic, [Understand Claude Code's impact with contribution metrics](https://claude.com/blog/contribution-metrics): 67% more PRs merged per engineer per day as adoption grew.
 - InfoQ, [Inside the development workflow of Claude Code's creator](https://www.infoq.com/news/2026/01/claude-code-creator-workflow): Boris Cherny's parallel sessions, verification, and code in good shape before review.
+- GitLab, [Automatic reviewer assignment](https://docs.gitlab.com/user/project/merge_requests/reviews/automatic_reviewer_assignment/): the code-owner setting, its plans, versions and skip conditions.
+- GitLab, [Merge request pipelines](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/): when these pipelines can use protected variables.
 - Mitchell Hashimoto, [Vibing a non-trivial Ghostty feature](https://mitchellh.com/writing/non-trivial-vibing): a session-by-session worked example, from plan to cleanup.
