@@ -1,0 +1,39 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-03",
+  "input_tokens": 834292,
+  "output_tokens": 3000,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "weeks/week-01-what-an-agent-is.md",
+   "weeks/week-02-core-mechanics.md",
+   "weeks/week-05-control-safety-reliability.md",
+   "weeks/week-06-evaluation-1.md",
+   "weeks/week-11-safety-alignment-governance.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 114126,
+  "pr": 50,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "04ee8141614b5fd1320e21c564b074a25d2b93ec"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "Approve. No actionable findings in the diff.\nAll 31 tests pass; the link checker reports bad 0.\nTargeted sketch executions confirm the fixes, including both prior PR findings.",
+  "findings": []
+ }
+}
