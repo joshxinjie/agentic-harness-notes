@@ -246,7 +246,8 @@ def resume(run_id, d):                   # hours later
     else:
         out = err(f"Reviewer rejected: {d.reason}. "
                   "Do not resubmit unchanged.")
-        st.side_effects -= st.pending_unit  # nothing ran: give back 11.1's unit
+        if unit := getattr(st, "pending_unit", 0):  # 0 when nothing was reserved
+            st.side_effects -= unit         # nothing ran: give back 11.1's unit
     st.messages.append(tool_result(b.id, out))
     st.pending = None
     st.pending_unit = 0                  # an approved call keeps its charge
@@ -255,6 +256,8 @@ def resume(run_id, d):                   # hours later
 ```
 
 *Note (2026-12-03):* the reject branch now gives back the side-effect budget unit that [11.1's executor](week-11-safety-alignment-governance.md#111-agent-safety-concerns) takes before the gate. `st.pending_unit` is 1 when that executor reserved a unit for the pending call and 0 otherwise. Without the refund, a rejected write under a cap of one blocked the corrected resubmission, though nothing had run.
+
+*Note (2026-12-03, second):* the refund now reads `st.pending_unit` with a default of 0 and touches `st.side_effects` only when a unit was reserved. The pause branch above saves only `st.pending`, so a run without 11.1's executor, or a checkpoint saved before `pending_unit` existed, has neither field; the earlier version crashed there on reject instead of resuming. With 11.1's executor nothing changes: a rejection gives the unit back and an approval keeps the charge.
 
 Three design decisions sit inside this sketch.
 
