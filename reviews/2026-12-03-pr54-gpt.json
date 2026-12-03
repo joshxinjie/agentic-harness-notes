@@ -1,0 +1,35 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-03",
+  "input_tokens": 334038,
+  "output_tokens": 928,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "weeks/week-05-control-safety-reliability.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 43624,
+  "pr": 54,
+  "review_number": 1,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "12ad63aad6b87d5ac3640a4dba165e9185ce4608"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve — No findings. The extracted resume() passed all four approval/rejection cases, with and without a reserved unit. python -m pytest -q: 31 passed; link checker: bad 0.",
+  "findings": []
+ }
+}
