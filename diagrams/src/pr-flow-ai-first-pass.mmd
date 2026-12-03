@@ -1,0 +1,12 @@
+flowchart TD
+    A["1. Issue,<br>branch off main"] --> B["2. Plan with the agent<br>(no edits yet)"]
+    B --> C["3. Agent codes<br>checks + evidence"]
+    C --> D["4. AI first pass<br>on your own branch"]
+    D --> E["5. Open the PR<br>(no reviewers yet)"]
+    E --> F["6. First review"]
+    F --> G["7. Second review<br>(reads the diff)"]
+    G --> H["8. Merge on green CI"]
+    E -.->|"owner paths only"| M["Owner review"]
+    M -.-> H
+    classDef new fill:#fff4d6,stroke:#b7791f,color:#1a1a1a
+    class D new
