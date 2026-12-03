@@ -28,13 +28,14 @@ Before changing a habit, find out where PR time goes. Five numbers are enough:
 - **Age of open PRs.** Whether work is piling up.
 - **Days since each draft's newest commit.** Which drafts are still being worked on.
 
-On GitHub, the `gh` command-line tool and a few lines of Python give the first two:
+On GitHub, the `gh` command-line tool and a few lines of Python give the first two. Run it inside the repo. It reads every closed PR, page by page, and keeps the merged ones, so the counts aren't cut off at a limit; on a busy repo that takes a while:
 
 ```bash
-gh pr list --state merged --limit 1000 --json createdAt,mergedAt > merged.json
+gh api --paginate 'repos/{owner}/{repo}/pulls?state=closed&per_page=100' \
+  --jq '.[] | select(.merged_at) | {createdAt: .created_at, mergedAt: .merged_at}' > merged.jsonl
 python3 - <<'PY'
 import json, datetime as dt
-prs = json.load(open("merged.json"))
+prs = [json.loads(line) for line in open("merged.jsonl") if line.strip()]
 t = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 hrs = sorted((t(p["mergedAt"]) - t(p["createdAt"])).total_seconds() / 3600 for p in prs)
 at = lambda f: round(hrs[int(len(hrs) * f)]) if hrs else "n/a"
@@ -42,11 +43,15 @@ print(len(prs), "merged; hours to merge at 25/50/75/90%:", at(.25), at(.5), at(.
 months = {}
 for p in prs:
     months[p["mergedAt"][:7]] = months.get(p["mergedAt"][:7], 0) + 1
-print(dict(sorted(months.items())))
+if months:  # every month from the first merge to the last, empty months as 0
+    y, m = map(int, min(months).split("-"))
+    while f"{y}-{m:02d}" <= max(months):
+        print(f"{y}-{m:02d}", months.get(f"{y}-{m:02d}", 0))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 PY
 ```
 
-The script reads the list `gh` saved and prints the four marks and a count per month. With no merged PRs yet, the marks read "n/a".
+The script reads the saved list and prints the four marks, then a count for every month from the first merge to the last, with empty months as 0. With no merged PRs yet, the marks read "n/a".
 
 On GitLab, the same numbers come from the API. Open any page of the project while signed in, open the browser console, set `PATH` to the project's path, and paste this. It uses your own session, reads every page of results, and changes nothing:
 
@@ -65,6 +70,14 @@ const getAll = async u => {  // follows the pages until one comes back short
 const merged = await getAll('/merge_requests?state=merged');
 const hrs = merged.map(m => (new Date(m.merged_at) - new Date(m.created_at)) / 36e5).sort((a, b) => a - b);
 const at = f => hrs.length ? Math.round(hrs[Math.floor(hrs.length * f)]) : 'n/a';
+const byMonth = {};
+merged.forEach(m => { const k = m.merged_at.slice(0, 7); byMonth[k] = (byMonth[k] || 0) + 1; });
+const keys = Object.keys(byMonth).sort(), months = {};  // every month from the first merge to the last, empty months as 0
+if (keys.length) {
+  for (let d = new Date(keys[0] + '-01T00:00:00Z'); d.toISOString().slice(0, 7) <= keys.at(-1); d.setUTCMonth(d.getUTCMonth() + 1)) {
+    months[d.toISOString().slice(0, 7)] = byMonth[d.toISOString().slice(0, 7)] || 0;
+  }
+}
 const open = await getAll('/merge_requests?state=opened');
 const drafts = [];
 for (const m of open.filter(m => m.draft)) {
@@ -72,6 +85,7 @@ for (const m of open.filter(m => m.draft)) {
   drafts.push({ mr: '!' + m.iid, daysSinceCommit: c.length ? Math.round((Date.now() - new Date(c[0].committed_date)) / 864e5) : null });
 }
 console.table({ merged: merged.length, quarterHrs: at(.25), halfHrs: at(.5), threeQuartersHrs: at(.75), nineInTenHrs: at(.9), open: open.length, drafts: drafts.length });
+console.table(months);
 console.table(drafts.sort((a, b) => b.daysSinceCommit - a.daysSinceCommit));
 ```
 
@@ -206,7 +220,7 @@ Add a row when a team takes up these habits, and fill in the result a sprint lat
 
 ## Sources
 
-- OpenAI, [Harness engineering](https://www.openai.com/index/harness-engineering): the loop from prompt to merge, agent-to-agent review, the repo layout.
+- OpenAI, [Harness engineering](https://openai.com/index/harness-engineering/): the loop from prompt to merge, agent-to-agent review, the repo layout.
 - OpenAI, [Scaling code verification](https://alignment.openai.com/scaling-code-verification/): every PR reviewed automatically; a review command before push.
 - Anthropic, [Claude Code best practices](https://code.claude.com/docs/en/best-practices): explore, plan, code, commit; ask for evidence, not claims.
 - Anthropic, [Understand Claude Code's impact with contribution metrics](https://claude.com/blog/contribution-metrics): 67% more PRs merged per engineer per day as adoption grew.
