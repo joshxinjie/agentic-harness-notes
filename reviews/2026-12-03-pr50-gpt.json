@@ -1,0 +1,72 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-03",
+  "input_tokens": 699340,
+  "output_tokens": 2498,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "weeks/week-01-what-an-agent-is.md",
+   "weeks/week-02-core-mechanics.md",
+   "weeks/week-05-control-safety-reliability.md",
+   "weeks/week-06-evaluation-1.md",
+   "weeks/week-11-safety-alignment-governance.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 112895,
+  "pr": 50,
+  "review_number": 1,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "92111e36f151d3fea6af379c83861b421c5c9618"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "Changes needed. All 31 tests pass; the link checker reports bad 0.\nRejected gated writes retain their reserved budget unit.\nPlanner context exhaustion still crashes instead of returning budget.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: code sketches do what the text says",
+    "title": "Implement the promised budget refund on rejection",
+    "file": "weeks/week-11-safety-alignment-governance.md",
+    "line_start": 92,
+    "line_end": 92,
+    "claim": "The note says 5.2's resume() returns the reserved unit, but that function never decrements side_effects. With a cap of one, rejecting the first write prevents a corrected submission even though no write occurred.",
+    "evidence": "Executed 5.2's displayed resume() with a rejected pending call and side_effects=cap=1. The counter remained 1, so the next write fails 11.1's budget check. The reject branch at weeks/week-05-control-safety-reliability.md:246–248 only constructs an error result.",
+    "proposed_change": "Implement the refund in the rejection path for calls carrying a budget reservation, clear that reservation, and persist the updated state. Verify that rejection permits a corrected submission while approval retains the charge.",
+    "verified_by": "ran_code",
+    "confidence": 1,
+    "related_decision": "PROJ-2026-12-02-F2"
+   },
+   {
+    "id": "F2",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: code sketches respect the stated run-status contract",
+    "title": "Handle context exhaustion before reading the planner result",
+    "file": "weeks/week-02-core-mechanics.md",
+    "line_start": 1045,
+    "line_end": 1049,
+    "claim": "The planner correction handles output-token truncation but still falls through on model_context_window_exceeded. A missing parsed plan then causes an exception rather than a valid RunResult.",
+    "evidence": "Executed the displayed run_site() with a stub planner returning stop_reason='model_context_window_exceeded' and parsed_output=None. It raised AttributeError at plan.model_dump_json(). Lesson 2.5 classifies this stop as truncation, and the execution branch in this same function returns budget for it.",
+    "proposed_change": "Handle model_context_window_exceeded alongside max_tokens before accessing parsed_output and return status budget. Verify both planner truncation paths return RunResult without parsing an incomplete plan.",
+    "verified_by": "ran_code",
+    "confidence": 0.99,
+    "related_decision": "PROJ-2026-12-02-F5"
+   }
+  ]
+ }
+}

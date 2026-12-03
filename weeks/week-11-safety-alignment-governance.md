@@ -75,20 +75,24 @@ EFFECTS = {"metrics_get_site": ("read", "local"),
 
 def execute(name, inp, st):
     eff, blast = EFFECTS[name]                  # unknown tool -> deny
-    if eff == "irreversible" or blast == "external":
-        return gate(name, inp, st)              # 5.2 durable approval, any mode
-    if eff != "read":
+    if eff != "read":                           # every write, gated or not
         if st.side_effects >= st.cap:
             raise ToolError("side-effect budget spent",
                             fix="finish and report what remains")
+        st.side_effects += 1                    # reserved; saved with st at a pause
+    if eff == "irreversible" or blast == "external":
+        st.pending_unit = int(eff != "read")    # 5.2's resume() refunds it on reject
+        return gate(name, inp, st)              # 5.2 durable approval, any mode
+    if eff != "read":
         snapshot(name, inp, st)                 # undo record before acting
-        st.side_effects += 1
     return TOOLS[name](inp)
 ```
 
-A tool missing from the table raises an error, so it is denied. Any irreversible or external call goes to the durable approval gate from [5.2](week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation), whatever mode the run is in. Any other write spends one unit of a per-run side-effect budget and saves an undo record before it acts.
+A tool missing from the table raises an error, so it is denied. Every write, gated or not, first takes one unit of a per-run side-effect budget, and fails if none is left. Any irreversible or external call then goes to the durable approval gate from [5.2](week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation), whatever mode the run is in. Any other write saves an undo record before it acts.
 
-![How the executor routes a tool call: a tool not in the effects table is denied; an irreversible or external call goes to a durable approval gate in every mode; a read runs directly; any other write runs only if the side-effect budget has room, after saving an undo record, and otherwise returns an error telling the agent to finish and report.](../diagrams/effect-routing.svg)
+*Note (2026-12-02):* an earlier version sent gated calls to the gate before the budget check, so an approved `ticket_file` or `nomination_submit` ran even with the budget spent and never counted. The unit is now taken before the gate. It is saved with the run's state when the gate pauses, so it survives the wait. The executor records the reserved unit in `st.pending_unit`. If the reviewer rejects the call, the reject branch of 5.2's `resume()` gives it back (`st.side_effects -= st.pending_unit`) and saves the state, so a corrected call can still run under a cap of one. An approved call keeps the charge.
+
+![How the executor routes a tool call: a tool not in the effects table is denied; a read runs directly; any write first needs room in the side-effect budget, and otherwise returns an error telling the agent to finish and report; with room, an irreversible or external call goes to a durable approval gate in every mode, and any other write saves an undo record, then runs.](../diagrams/effect-routing.svg)
 
 *Figure: the gate depends on the call's effect and reach, never on the run's mode.*
 

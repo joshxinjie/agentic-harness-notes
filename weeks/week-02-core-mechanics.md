@@ -1037,10 +1037,15 @@ def run_site(site) -> RunResult:
         return RunResult("error", 0, 0, f"unknown site {site}")
 
     # (i) tool-free planner; check stop_reason before parsed_output
-    p = call_model(parse=True, output_format=Plan,
-                   messages=[user(PLAN_PROMPT.format(site=site))])
-    if p.stop_reason in ("refusal", "max_tokens"):
-        return RunResult(p.stop_reason, 1, p.usage.input_tokens, None)
+    try:
+        p = call_model(parse=True, output_format=Plan,
+                       messages=[user(PLAN_PROMPT.format(site=site))])
+    except RunFailed as e:                                   # retries ran out
+        return RunResult("error", 0, 0, str(e))
+    if p.stop_reason == "refusal":
+        return RunResult("refusal", 1, p.usage.input_tokens, None)
+    if p.stop_reason in ("max_tokens", "model_context_window_exceeded"):
+        return RunResult("budget", 1, p.usage.input_tokens, None)  # truncated plan: never parse it
     plan = p.parsed_output
 
     messages = [user(f"Plan: {plan.model_dump_json()}\n"
@@ -1096,6 +1101,10 @@ def run_site(site) -> RunResult:
 ```
 
 *Note (2026-10-27):* an earlier version sent every stop other than `tool_use` and `refusal` the "Not submitted yet" nudge. On `max_tokens` that kept a half-written `tool_use` in the transcript with no result, breaking the pairing rule. The sketch now follows the stop-reason table in [2.5](#25-stopping-conditions-step-budgets-and-loop-detection): retry a truncation with a higher cap, send `pause_turn` back, and nudge only on a genuine end of turn.
+
+*Note (2026-12-02):* the planner call used to sit outside the failure handling. When its retries ran out, `RunFailed` escaped `run_site` as an exception. A truncated plan returned `max_tokens` as the status, which is not one of the five. The planner call now gets the same `try` as the execution calls: exhausted retries end as `error`, a refusal as `refusal`, and a truncated plan as `budget`.
+
+*Note (2026-12-03):* the planner check also missed `model_context_window_exceeded`, which [2.5](#25-stopping-conditions-step-budgets-and-loop-detection) also counts as truncation. With no parsed plan, `plan.model_dump_json()` then raised an exception. Both truncation stops now return `budget` before `parsed_output` is read.
 
 **Forty sites in sequence.** Wall-clock binds first. Forty sites × (up to 12 turns × several seconds, plus vendor calls) runs past the morning digest long before any single site hits 12 steps. So the batch needs a per-site wall-clock cap, and ideally a fan-out across sites (8.3).
 
