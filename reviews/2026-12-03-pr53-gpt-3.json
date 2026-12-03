@@ -1,0 +1,36 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-03",
+  "input_tokens": 321315,
+  "output_tokens": 1769,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "reading-list.md",
+   "scaling-pull-requests.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 50082,
+  "pr": 53,
+  "review_number": 3,
+  "closing_review": true,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "8c30657d1bea9b868ad7903d976eedf349cdcee2"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "Approve. All seven earlier findings are addressed; no new findings within closing-review scope.\nTests: 31 passed; link checker: bad 0.\nSnippet fixtures passed for empty results, pagination, 1,100 merges and zero-count months. Vendor settings were checked against earlier review evidence; live verification was unavailable.",
+  "findings": []
+ }
+}
