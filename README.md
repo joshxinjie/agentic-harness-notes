@@ -35,6 +35,7 @@ Most examples use one running scenario: an agent that investigates forecast erro
 
 Reference:
 
+- [Playbook: scaling pull requests with coding agents](scaling-pull-requests.md) — a living guide to getting more PRs merged when a team codes with agents, for teams with data rules and learning reviewers.
 - [Glossary](glossary.md) — every term, in plain words, linked to the lesson that introduces it.
 - [Reading list](reading-list.md) — all sources, grouped by week.
 - [Changelog](CHANGELOG.md) — what each weekly update added.

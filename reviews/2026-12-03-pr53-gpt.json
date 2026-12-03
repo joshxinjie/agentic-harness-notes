@@ -1,0 +1,96 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-03",
+  "input_tokens": 477586,
+  "output_tokens": 4378,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "scaling-pull-requests.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 32043,
+  "pr": 53,
+  "review_number": 1,
+  "closing_review": false,
+  "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+  "commit": "f810531925e3a4b3a44ffdff4d6535f9237deebd"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "Changes needed. Tests: 31 passed; link checker: bad 0.\nGitLab's draft sweep silently omits requests beyond the first 100.\nThe GitHub measurement example crashes with no merged PRs.\nGitLab owner assignment needs an omitted project setting.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: code sketches do what the text says",
+    "title": "Paginate open merge requests before counting and sweeping drafts",
+    "file": "scaling-pull-requests.md",
+    "line_start": 65,
+    "line_end": 72,
+    "claim": "The GitLab snippet retrieves only the first 100 open requests. Its counts and weekly draft sweep silently exclude remaining requests, including stale drafts the sweep is meant to find.",
+    "evidence": "Executed the displayed JavaScript with a paginated API fixture containing 101 open drafts. It reported 100 and never requested page 2; the omitted draft was 30 days old. GitLab documents pagination in its [Merge requests API](https://docs.gitlab.com/api/merge_requests/).",
+    "proposed_change": "Paginate opened requests until exhausted before computing counts and draft ages. Verify with 101 requests that the final-page stale draft appears and the count is 101.",
+    "verified_by": "ran_code",
+    "confidence": 1
+   },
+   {
+    "id": "F2",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: code sketches must not crash",
+    "title": "Handle projects with no merged requests",
+    "file": "scaling-pull-requests.md",
+    "line_start": 39,
+    "line_end": 41,
+    "claim": "The GitHub example crashes when the project has no merged PRs, preventing the recommended initial measurement. The GitLab equivalent reports NaN for its percentiles.",
+    "evidence": "Executed the displayed Python with merged.json represented by an empty list. It raised IndexError: list index out of range at the percentile lookup. The JavaScript equivalent indexes the same empty array and rounds undefined.",
+    "proposed_change": "Handle an empty merged-request list explicitly: report zero merged requests and unavailable percentiles, while allowing other measurements to continue. Verify both snippets with empty and single-request inputs.",
+    "verified_by": "ran_code",
+    "confidence": 1
+   },
+   {
+    "id": "F3",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: product behavior and prerequisites",
+    "title": "Document how to enable GitLab owner assignment",
+    "file": "scaling-pull-requests.md",
+    "line_start": 160,
+    "line_end": 160,
+    "claim": "Creating CODEOWNERS and opening a request without reviewers does not by itself enable automatic assignment on GitLab. Teams following the starter kit can receive no owner review request.",
+    "evidence": "GitLab's [automatic reviewer assignment documentation](https://docs.gitlab.com/user/project/merge_requests/reviews/automatic_reviewer_assignment/) requires enabling the project setting under Settings > Merge requests. It also identifies the supported tiers and versions. The starter kit omits these prerequisites; the same assumption appears at lines 122 and 155.",
+    "proposed_change": "Add the GitLab setup step and availability caveats, and instruct teams without the feature to request the owner manually. Qualify the workflow and template accordingly. Verify with a ready request touching an owner path.",
+    "verified_by": "external_source",
+    "confidence": 0.99
+   },
+   {
+    "id": "F4",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: product behavior and configuration",
+    "title": "Qualify protected CI secrets for GitLab review pipelines",
+    "file": "scaling-pull-requests.md",
+    "line_start": 110,
+    "line_end": 110,
+    "claim": "The blanket recommendation to use a protected CI secret conflicts with automatic review of ordinary GitLab requests from unprotected feature branches: those pipelines cannot access the key.",
+    "evidence": "GitLab's [merge request pipeline documentation](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) says protected variables require both source and target branches to be protected, appropriate user permissions, and branches in the same project. Access must also be enabled in project settings.",
+    "proposed_change": "Explain these GitLab restrictions and make credential availability part of choosing a trusted review job. Keep the manual first pass where no suitable job exists. Verify the documented setup using a request from a normal feature branch.",
+    "verified_by": "external_source",
+    "confidence": 0.99
+   }
+  ]
+ }
+}
