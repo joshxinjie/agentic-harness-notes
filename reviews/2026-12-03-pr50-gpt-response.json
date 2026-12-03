@@ -1,0 +1,46 @@
+{
+ "review": "2026-12-03-pr50-gpt.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-03",
+ "harness": "7a839e4d9f60006517fe6fd755f2c2f6756c011b",
+ "response": {
+  "schema_version": 1,
+  "summary": "I accepted both findings and fixed them. The 31 tests pass and the link checker reports bad 0. For F1 I edited the 5.2 sketch in Week 5, not just 11.1. The reject branch of resume() now subtracts st.pending_unit, clears it and saves the state. 11.1's executor sets st.pending_unit before it calls gate(). Look first at the new st.pending_unit field: 5.2 now names a field that 11.1 sets. For F2 the planner returns budget on model_context_window_exceeded as well as max_tokens. Both fixes have dated notes and a CHANGELOG line. One step was blocked: my first test command was denied because it combined cd with writing to a file. I re-ran the steps as separate commands and they passed.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "accept",
+    "reason": "The finding is correct. The 11.1 note said 5.2's resume() gives the unit back, but the reject branch at week-05 lines 246-248 only built an error. Now 11.1's execute() sets st.pending_unit = int(eff != \"read\") before calling gate(). 5.2's reject branch subtracts it, and both paths clear it and call store.save(st), so the refund is saved. An approved call keeps its charge. I added dated notes in 5.2 and 11.1.",
+    "changes": "weeks/week-05-control-safety-reliability.md, weeks/week-11-safety-alignment-governance.md, CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/run.py, cap=1: reject brings side_effects back to 0 and saves it; the corrected call is allowed; approve keeps 1; a third write raises ToolError."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "The finding is correct. Lesson 2.5 (week-02 line 647) treats model_context_window_exceeded as a truncation, and the execution loop in the same function already returns budget for it. The planner check now returns budget for both max_tokens and model_context_window_exceeded before parsed_output is read. I added a dated note.",
+    "changes": "weeks/week-02-core-mechanics.md, CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/run.py runs the planner branch with parsed_output=None for both stop reasons. Both return budget, with no AttributeError."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 31 passed. python tools/check_links.py .: bad 0."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "cd … — 5 commands (&&, ;); pipe; redirect"
+  }
+ ]
+}
