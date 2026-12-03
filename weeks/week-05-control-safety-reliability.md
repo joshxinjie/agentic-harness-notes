@@ -246,10 +246,15 @@ def resume(run_id, d):                   # hours later
     else:
         out = err(f"Reviewer rejected: {d.reason}. "
                   "Do not resubmit unchanged.")
+        st.side_effects -= st.pending_unit  # nothing ran: give back 11.1's unit
     st.messages.append(tool_result(b.id, out))
     st.pending = None
+    st.pending_unit = 0                  # an approved call keeps its charge
+    store.save(st)                       # the refund survives a crash
     return loop(st)                      # model continues
 ```
+
+*Note (2026-12-03):* the reject branch now gives back the side-effect budget unit that [11.1's executor](week-11-safety-alignment-governance.md#111-agent-safety-concerns) takes before the gate. `st.pending_unit` is 1 when that executor reserved a unit for the pending call and 0 otherwise. Without the refund, a rejected write under a cap of one blocked the corrected resubmission, though nothing had run.
 
 Three design decisions sit inside this sketch.
 
