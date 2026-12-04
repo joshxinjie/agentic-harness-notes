@@ -1,0 +1,36 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-04",
+  "input_tokens": 104296,
+  "output_tokens": 295,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   ".github/workflows/respond.yml",
+   ".github/workflows/review.yml",
+   "CHANGELOG.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 29142,
+  "pr": 55,
+  "review_number": 1,
+  "closing_review": false,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "ab41d629eab12f0d7fec325a0eb128b486c2e183"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve — No findings. All four workflow refs match the intended full SHA, and the changelog records the update. Ran python -m pytest -q: 31 passed. Upstream harness behavior could not be independently verified offline.",
+  "findings": []
+ }
+}
