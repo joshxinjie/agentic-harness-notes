@@ -1,0 +1,7 @@
+flowchart TD
+    S["Shadow: agent runs,<br>humans still triage"] -->|"metric holds"| D["Draft: agent drafts,<br>a verifier checks"]
+    D -->|"metric holds"| A["Act behind gates"]
+    A -->|"metric drops"| D
+    O["Named harness owner<br>and on-call"] -.-> S
+    O -.-> D
+    O -.-> A

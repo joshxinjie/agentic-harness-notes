@@ -1,0 +1,7 @@
+flowchart TD
+    D["Detection<br>(threshold code)"] --> L["Localisation"]
+    L --> R["Root-cause diagnosis"]
+    R --> T["Draft ticket or all-clear,<br>one human gate"]
+    R -.->|"out of scope"| M["Mitigation: re-run jobs,<br>edit config, re-nominate"]
+    classDef agent fill:#fff4d6,stroke:#b7791f,color:#1a1a1a
+    class L,R agent

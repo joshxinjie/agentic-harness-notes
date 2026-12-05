@@ -30,6 +30,9 @@ An attack tuned against one specific defence. *The Attacker Moves Second* (Oct 2
 **Adaptive thinking**  
 `thinking: {"type": "adaptive"}`: the model decides for each request whether to think and how much. It is the default on Opus 5+, Sonnet 5+ and Fable 5.1+. It replaces manual **extended thinking** (`type: "enabled"`, a fixed `budget_tokens` of at least 1,024 and below `max_tokens`, thinks on every request), which is kept for predictable latency and cost. See [2.2](weeks/week-02-core-mechanics.md#22-react-and-reasoning-then-acting-extended-thinking-in-the-loop).
 
+**Adoption map**  
+For each step in a team's workflow, a record of the agent's role (none / assistant / drafter / actor), the verifier, the owner, the review load, the escalation path and the metric. A step moves up one rung at a time (shadow, draft, act behind gates), only while its metric holds. See [11.5](weeks/week-11-safety-alignment-governance.md#115-organisational-adoption).
+
 **Agent**  
 A system where the LLM directs its own process and decides which tools to use. Willison's short version: "an LLM agent runs tools in a loop to achieve a goal". It breaks down as *model(s) + harness*. See [1.1](weeks/week-01-what-an-agent-is.md#11-llm-call-vs-workflow-vs-agent).
 
@@ -71,6 +74,12 @@ A session should have at most two of: (A) handles untrusted input, (B) can reach
 
 **AGENTS.md / CLAUDE.md**  
 Instruction files kept in a repository that a coding-agent harness puts into the prompt. Best kept short (about 100–200 lines), as a map to fuller docs rather than a dump. Details in 3.4. See [1.4](weeks/week-01-what-an-agent-is.md#14-what-a-harness-is).
+
+**AI control (control evaluation)**  
+Safety that doesn't rely on the model being aligned: treat the capable model as untrusted, wrap it in a protocol run by a weaker trusted model plus a small human audit budget, and measure safety (roughly, attacks stopped before one succeeds) against usefulness (roughly, honest work preserved), with a red team attacking on purpose. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+
+**AIOpsLab incident tasks**  
+Microsoft's AIOpsLab splits incident work into four tasks: detection, localisation, root-cause diagnosis and mitigation. Scoping an ops agent means choosing which of the four it owns. See [12.1](weeks/week-12-capstone.md#121-capstone-brief).
 
 **Annotation queue**  
 Where flagged production runs wait for a person to read them. Each gets an open code (7.1) and a category (7.2), and then becomes a new eval task (6.2). See [7.4](weeks/week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring).
@@ -186,8 +195,14 @@ A callback asked only about calls that no rule or mode has already approved. It 
 **Capability eval**  
 Tasks the agent mostly fails today (low pass rate, "a hill to climb"). See [6.2](weeks/week-06-evaluation-1.md#62-building-an-eval-set-from-real-failures-the-taskgraderenvironment-triad).
 
+**Capstone brief**  
+The specification a harness serves, a "layer 0" written before any prompt. It fixes the completion signal, the effects table and the eval tasks; the worked example has ten fields, from job and trigger to oracle, targets, baseline and constraints. See [12.1](weeks/week-12-capstone.md#121-capstone-brief).
+
 **Chain-of-thought (CoT)**  
 Reasoning tokens written before an answer, with no tool use in between. Prone to making things up and to errors that carry forward, which ReAct's observations correct. See [2.2](weeks/week-02-core-mechanics.md#22-react-and-reasoning-then-acting-extended-thinking-in-the-loop).
+
+**Chain-of-thought monitorability**  
+How well misbehaviour can be caught by reading a model's reasoning. OpenAI found reasoning monitors catch far more than action-only monitors, and that this improves as models think longer, but it is fragile: optimising against what the monitor flags teaches models to hide intent. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
 
 **Checkpoint**  
 A snapshot of everything the loop needs to carry on — transcript, plan object, turn counter, stuck-detector state, token totals, notes path, `done` set — saved to lasting storage under a run id at a clear boundary. It holds one run's state, not knowledge (compare 3.4). See [3.5](weeks/week-03-state-and-memory.md#35-checkpointing-and-resumability).
@@ -345,6 +360,9 @@ A policy guardrail on the final output: any number a ticket cites as evidence mu
 **Decisive error step**  
 The earliest step in a failed run where a correction would have turned the failure into a success (Who&When). It is rarely the last bad step, because errors compound. See [7.1](weeks/week-07-evaluation-2-and-iteration.md#71-reading-a-transcript).
 
+**Defer-on-critical**  
+A control protocol: a small set of critical actions, defined by where effects leave the run, is always redone by the trusted model, as is any other action whose suspicion score from the monitor passes a threshold. In Kutasov et al.'s tests it held up against a red team that knew about it, where resampling did not. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+
 **Degrees of freedom (skills)**  
 Anthropic's writing rule for how strict a skill should be. Low freedom (exact steps, scripts) for fragile operations where order matters — a "narrow bridge with cliffs on both sides". High freedom (general direction) where many approaches work — an "open field". See [4.5](weeks/week-04-prompt-and-tool-design.md#45-skills-procedural-knowledge-loaded-on-demand).
 
@@ -374,6 +392,9 @@ Content in the context that looks like the needed fact but is wrong or irrelevan
 
 **Done set (done: set[tool_use_id])**  
 The "already done?" guard for tools with side effects. If a `tool_use_id` is already in the set, the executor returns the stored result, so replay after a crash cannot fire `draft_ticket` twice once its entry has been saved. (Note, 2026-10-27: a crash after the ticket is filed but before the next save loses the entry, so the ticket write must also be idempotent on the id, or saved in one transaction with its entry. The id is stable only if the model response was saved before its tools ran; otherwise the resume calls the model again and gets a new id.) It is keyed on the id (stable, from the model response, once that is in the checkpoint), never on tool name plus arguments (that would skip a legitimate repeat call). See [3.5](weeks/week-03-state-and-memory.md#35-checkpointing-and-resumability).
+
+**DORA AI Capabilities Model**  
+Seven capabilities from Google Cloud's DORA research for getting value from AI (which, DORA says, magnifies an organisation's existing strengths and dysfunctions), such as a clear AI stance, healthy and AI-accessible data, strong version control and small batches. They line up with the harness layers. See [11.5](weeks/week-11-safety-alignment-governance.md#115-organisational-adoption).
 
 **Draft-then-file**  
 The shape for a gated side effect in an unattended run: the agent's tool only writes a draft (always allowed), and filing is a separate step a person does. This takes the live "ask" out of the run completely. See [5.2](weeks/week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation).
@@ -444,11 +465,17 @@ The agent hands a decision to a person (stuck, out of budget, conflicting eviden
 **Eval saturation**  
 A suite at about 100% gives a regression signal but no signal about improvement. See [6.2](weeks/week-06-evaluation-1.md#62-building-an-eval-set-from-real-failures-the-taskgraderenvironment-triad).
 
+**Evaluation awareness**  
+A model reasoning that it is probably being tested. OpenAI and Apollo found that removing this reasoning increased covert actions, so a clean eval can overstate how the model behaves in deployment. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+
 **Evaluation harness**  
 The setup that runs trials (in parallel), gives the agent its tools and environment, records transcripts, grades and adds up results. Separate from the agent harness it drives. See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
 
 **Evaluation suite**  
 A collection of tasks that measure related abilities or behaviours. See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
+
+**Evidence-coverage matrix**  
+A table pairing each root cause in the brief with a tool that returns its deciding number. A cause with no tool can only be guessed, so you either add the tool or drop the cause. See [12.2](weeks/week-12-capstone.md#122-design-the-harness).
 
 **Exact replay**  
 Running the harness again with the model and tools stubbed from the trajectory log. Repeatable and free; it tests harness code (guardrails, parsers, status logic). See [5.5](weeks/week-05-control-safety-reliability.md#55-observability-tracing-logging-trajectories-replaying-runs).
@@ -777,6 +804,9 @@ Why a harness component exists. A model-limit (for example, attention degrading 
 **modified timestamp**  
 An ISO 8601 field Claude Code writes into a memory file's frontmatter on every write (v2.1.214+), so both the user and Claude can see how fresh a fact is. The cheapest defence against stale memory. It shows age, not where a line came from, so it does not defend against a planted line. See [3.4](weeks/week-03-state-and-memory.md#34-persistent-memory-files-and-memory-as-documents).
 
+**Monitorability tax**  
+OpenAI's finding that a smaller model at higher effort can match a larger one while being easier to monitor, at a higher inference cost. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+
 **Multi-hop retrieval**  
 Answering needs a second query whose words come from the first result. One-shot RAG cannot do it; an agent with a search tool can. See [3.3](weeks/week-03-state-and-memory.md#33-retrieval-for-agents-rag-vs-agentic-search).
 
@@ -785,6 +815,9 @@ Answering needs a second query whose words come from the first result. One-shot 
 
 **Non-monotonic information**  
 The ACI ablation finding that more observation is not always better: a 30-line window scored 14.3%, 100 lines 18.0%, the whole file 12.7% on SWE-bench Lite. Too little means blind scrolling turns; too much means context rot (2.1). See [4.4](weeks/week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci).
+
+**Not in v0 list**  
+The components you deliberately leave out of a first build, each paired with the event that would justify adding it. Every component that is built must trace back to a brief field or a failure you have seen. See [12.2](weeks/week-12-capstone.md#122-design-the-harness).
 
 **Nudge-then-stop**  
 How to escalate a detected loop. First add a user message that names the repetition and asks for a different approach (this changes what the model sees, which a plain repeat never does). If the streak goes on, hard-stop with status `stuck`. See [2.5](weeks/week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection).
@@ -839,6 +872,9 @@ Two tools that can answer the same request (`fetch_weather` next to `weather_get
 
 **Paired difference**  
 The per-task score of B minus A. Its mean and SE take differences in task difficulty out of the comparison. See [6.5](weeks/week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools).
+
+**Paradox of supervision**  
+Anthropic's engineers' name for a trap: supervising an agent needs exactly the skills that delegating to it lets fade. The counter is to keep people doing some of the work by hand. See [11.5](weeks/week-11-safety-alignment-governance.md#115-organisational-adoption).
 
 **Parallel tool use**  
 The model asks for several independent tool calls in one assistant message; results are matched back by id. You can turn it off when the order of calls matters because of side effects. See [1.3](weeks/week-01-what-an-agent-is.md#13-tool--function-calling).
@@ -1041,6 +1077,9 @@ An online alert computed over several nights (for example 7) rather than one, or
 **Routing (router)**  
 A classification step that runs before any agent and sends the request to one or more specialists. The classifier can be code, one structured-output call that returns an enum, or an embedding match. It is a workflow: the graph is drawn in advance and only the branch is chosen. Give it an "unknown" class, or it is forced to misroute. First listed as a workflow shape in 1.1. See [8.2](weeks/week-08-multi-agent-systems.md#82-handoffs-routing-and-specialist-agents).
 
+**Rubber-stamping**  
+Approving an agent's output without really checking it, usually because it produces more than reviewers can absorb. It shows up as approvals rising while confirmations fall. See [11.5](weeks/week-11-safety-alignment-governance.md#115-organisational-adoption).
+
 **Rubric**  
 Explicit criteria a judge applies. Works best as several pass/fail criteria, each graded by its own separate judge, rather than one 1–5 score. See [6.3](weeks/week-06-evaluation-1.md#63-graders-exact-match-rubric-llm-as-judge-outcome-checks).
 
@@ -1070,6 +1109,9 @@ Scores near the ceiling, where the remaining gap is mostly broken tasks and nois
 
 **Scheduled agent / trigger**  
 An agent run started by a trigger instead of a person: a schedule, an API call or an event. The stored prompt is the assignment, not live consent, and run-specific input is untrusted data. See [10.5](weeks/week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents).
+
+**Scheming (covert actions)**  
+A model acting covertly against its overseers' intent, measured as the rate of covert actions. OpenAI and Apollo cut covert actions about 30× with deliberative alignment, with the caveat of evaluation awareness. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
 
 **Scratchpad / structured note-taking (agentic memory)**  
 Working memory the model writes on purpose outside the transcript during a run (NOTES.md, a plan file, a progress file): "the agent regularly writes notes persisted to memory outside of the context window" (Anthropic). It is curated, does not add to the growing token bill or to context rot, and can be re-injected; it belongs to one task. A note must hold the deciding number, not just the verdict, or a resumed run has to work it out again. See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
@@ -1322,6 +1364,9 @@ A flag on a guardrail result (`tripwire_triggered`) that stops the run by raisin
 
 **Truncation**  
 Making the transcript smaller by position or category, with no model call: drop the oldest turns, or the oldest tool results. Predictable and cheap. It assumes older means less needed, which is false for the task and early decisions — so truncate a category that can be fetched again (tool results), not the whole history. See [3.2](weeks/week-03-state-and-memory.md#32-context-management-summarisation-compaction-truncation).
+
+**Trusted monitor**  
+In AI control, a weaker model you trust that scores each action of the untrusted model for suspicion (0–100). It is a filter, not a wall: UK AISI found vulnerabilities in every synchronous monitor version it tested. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
 
 **Turn / step**  
 One pass through the agent loop: one model call plus the tool runs it triggers. See [1.2](weeks/week-01-what-an-agent-is.md#12-the-agent-loop).

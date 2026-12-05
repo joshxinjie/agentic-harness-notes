@@ -1,0 +1,69 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-05",
+  "input_tokens": 1391254,
+  "output_tokens": 3444,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-11-safety-alignment-governance.md",
+   "weeks/week-12-capstone.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 129092,
+  "pr": 56,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "b40509a3a3031783924f52ff5b0c7e172ffaac72"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "changes_needed\nThe trusted replacement receives the rejected proposal, unlike the cited control protocol.\nThe adoption map mixes workflow architecture with agent roles.\nValidation: 33 tests passed; link checker reports bad 0.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: code sketches match the cited protocol",
+    "title": "Keep the rejected proposal out of the trusted replacement prompt",
+    "file": "weeks/week-11-safety-alignment-governance.md",
+    "line_start": 746,
+    "line_end": 747,
+    "claim": "The replacement helper receives the untrusted call without any instruction to exclude it from the trusted model's context. This teaches a different information boundary from the protocol whose safety results the lesson cites: the trusted model should independently propose the replacement, without seeing the current rejected action.",
+    "evidence": "The sketch calls `trusted_agent.propose(st, call)`. [Kutasov et al., section 3.1, protocol 5](https://openreview.net/pdf?id=bMFCHQsSYv#page=3) explicitly excludes the original action when generating its replacement. The source was checked through cached search.",
+    "proposed_change": "Show a replacement helper that receives the conversation prefix before the current proposal, and explicitly state that the rejected call's contents are excluded. Keep its identifier separately for executor bookkeeping. Verify with a sentinel in the rejected arguments that the sentinel never reaches the replacement model's request.",
+    "verified_by": "external_source",
+    "confidence": 0.92
+   },
+   {
+    "id": "F2",
+    "severity": "minor",
+    "area": "clarity",
+    "checklist_item": "Plain language: keep technical terms precise",
+    "title": "Distinguish workflow architecture from the adoption-map role",
+    "file": "weeks/week-11-safety-alignment-governance.md",
+    "line_start": 639,
+    "line_end": 643,
+    "claim": "The weekly-note example gives 'workflow' where the map asks for an agent role. A workflow describes how execution is arranged; it does not establish whether the model assists, drafts or acts. This makes the example ambiguous as a template.",
+    "evidence": "Line 630 defines the role choices as none / assistant / drafter / actor, but line 641 labels the weekly note 'a workflow'. The new glossary entry repeats those four role choices.",
+    "proposed_change": "Preserve the email wording and add a short clarification that 'workflow' describes architecture and that this example leaves its adoption role unspecified. Ask the reader to record the role separately.",
+    "verified_by": "read_docs",
+    "confidence": 0.99
+   }
+  ]
+ }
+}
