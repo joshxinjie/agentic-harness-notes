@@ -11,10 +11,16 @@
   [Idea](#the-idea-2) · [Example](#an-example-1) · [Mistakes](#common-mistakes-2) · [Try it](#try-it-2) · [Answer](#worked-answer-2) · [Sources](#sources-2)
 - **[11.4 Responsible deployment](#114-responsible-deployment)**  
   [Idea](#the-idea-3) · [Example](#an-example-2) · [Mistakes](#common-mistakes-3) · [Try it](#try-it-3) · [Answer](#worked-answer-3) · [Sources](#sources-3)
+- **[11.5 Organisational adoption](#115-organisational-adoption)**  
+  [Idea](#the-idea-4) · [Example](#an-example-3) · [Mistakes](#common-mistakes-4) · [Try it](#try-it-4) · [Answer](#worked-answer-4) · [Sources](#sources-4)
+- **[11.6 The research frontier on agent safety](#116-the-research-frontier-on-agent-safety)**  
+  [Idea](#the-idea-5) · [Mistakes](#common-mistakes-5) · [Try it](#try-it-5) · [Answer](#worked-answer-5) · [Sources](#sources-5)
+- **[Week 11 review](#week-11-review)**  
+  [Recap](#recap) · [Self-quiz](#self-quiz) · [Quiz answers](#self-quiz-answers) · [Exercise](#integrative-exercise) · [Exercise answer](#integrative-answer) · [Sources](#sources-6)
 
 <!-- /toc -->
 
-[Week 10](week-10-advanced-capabilities.md) ended on one rule: the more the agent does alone, the more of "done" must be decided by code it can't edit. This week turns that rule into safety. It starts with how an agent's actions go wrong in the world (11.1) and why a model might pursue the wrong goal (11.2). Then it asks how little power a run can hold and how to prove what it did (11.3), and what stops a run when something still goes wrong (11.4).
+[Week 10](week-10-advanced-capabilities.md) ended on one rule: the more the agent does alone, the more of "done" must be decided by code it can't edit. This week turns that rule into safety. It starts with how an agent's actions go wrong in the world (11.1) and why a model might pursue the wrong goal (11.2). Then it asks how little power a run can hold and how to prove what it did (11.3), and what stops a run when something still goes wrong (11.4). It ends with the people around the agent (11.5) and with what researchers are working on now (11.6).
 
 ![The six layers of a harness, stacked below the stateless model they wrap: prompts, tools and the executor, loop control, state, guardrails and permissions, feedback and evals.](../diagrams/harness-layers.svg)
 
@@ -549,7 +555,29 @@ Gartner's Aaron Lord, quoted in CSO Online: "Before the kill switch conversation
 
 ### Worked answer
 
-*Answer coming in the next brief.*
+**The mechanics.** `control` holds a `{gen, mode}` record for each scope, in a store the agent cannot write to. `admit()` runs before every tool call, every resume and every retry:
+
+- It rejects the call if the mode is off or the run's generation is stale.
+- In draft-only mode, it rejects side-effect tools with a `ToolError`.
+- It writes the admission to the ledger before the call is dispatched.
+
+`kill(scope)` works in this order: bump the generation, revoke the tokens, pause the queue and the filer, cancel the A2A tasks, and return `outstanding()`.
+
+**(a) A worker is mid-call.** The 0.2 s call finishes, because it was admitted before the kill. Its result is recorded, and the next `admit()` halts the run. So the stop latency is at most one tool call plus the check. The call stays in `outstanding()` until it is acknowledged.
+
+**(b) The sweeper requeues the run 2 s later.** The run resumes under the old generation, `admit()` rejects it, and its status is `halted`. It does not appear in `outstanding()`, because nothing was admitted.
+
+**(c) A filer request was enqueued 1 s before the kill.** The request was admitted but not acknowledged, so it appears in `outstanding()`. The filer is paused, so the ticket is not filed. After a restart, someone must review the request and either re-admit it under the new generation or discard it. It must never just drain. If the filer had not been paused, this is the ticket that would slip through.
+
+**The playbook.** Scope: harness hash `c41a`. The fault follows the version, so a fleet kill would also stop the healthy `b27c` runs. The first five actions:
+
+1. **On-call** kills `c41a` through the control plane.
+2. **On-call** pauses the filer and reads `outstanding()`.
+3. **The incident lead** freezes `runs/`, the traces and the audit log.
+4. **The harness owner** works out the blast radius from the audit log: the 12 tickets, the evidence ids behind each one, and the orphan check (numbers with no tool ancestor).
+5. **The ops lead** closes the 12 tickets with a correction note to the site teams. Then roll back to `b27c` with fresh tokens.
+
+Common slips: a kill that only the loop checks, and forgetting the filer queue.
 
 ### Sources
 
@@ -559,4 +587,375 @@ Gartner's Aaron Lord, quoted in CSO Online: "Before the kill switch conversation
 
 ---
 
-*Week 11 review coming soon.*
+[↑ Contents](#contents)
+
+## 11.5 Organisational adoption
+
+*Day 76 · 2026-11-30*
+
+> **In short**
+> - Treat the team as the outermost harness layer: every safeguard in this course assumes a human with limited hours, skills that can fade, and an existing workflow.
+> - An agent that drafts faster than people can review saves no time; it turns review into rubber-stamping.
+> - Give the agent the steps that are cheap to verify, size its output to reviewer minutes, and move each step up one rung (shadow, draft, act behind gates) only while its metric holds.
+
+### The idea
+
+So far this week has added controls around the agent: reversibility ([11.1](#111-agent-safety-concerns)), anti-gaming checks ([11.2](#112-alignment-issues-specific-to-agents)), audit and least privilege ([11.3](#113-auditability-and-least-privilege)), and kill switches ([11.4](#114-responsible-deployment)). This lesson goes one layer further out, to the team. Who triggers the agent, who reviews it, who owns it, and how much of its output can people actually absorb?
+
+Treat the team as the outermost harness layer. Everything this course built assumes a human somewhere: someone reviews the review card at 08:00 (the summary of a pending action, from [5.2](week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation)), someone owns the harness hash, someone pulls the kill switch. Those people have limited hours, skills that can fade, and a workflow that already exists. Adoption fails when the agent is designed without them.
+
+Recent evidence agrees on three points.
+
+**1. Delegate what you can verify.** Anthropic surveyed 132 of its own engineers and researchers (Dec 2025). They reported using Claude in about 60% of their work, with a self-reported productivity gain of about 50%. Yet more than half said they can fully delegate only 0–20% of their work. The tasks they did hand over were easy to sniff-check, low-stakes or tedious. Design and "taste" decisions stayed with people.
+
+That is the reversibility × blast-radius grid from [11.1](#111-agent-safety-concerns), applied to people's jobs: the agent gets the corner that is easy to verify.
+
+**2. Review capacity is the bottleneck.** By Oct 2026, Anthropic described human attention and judgement as the bottleneck (as reported by TechCrunch). 20% of staff said their job had shifted from doing the work to managing Claudes, and meeting time had risen 20% year on year.
+
+An agent that drafts faster than people can review does not save time. It turns review into rubber-stamping (approving without really checking). That is the gap between approval and confirmation from [7.4](week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring): a ticket can be approved and still turn out wrong.
+
+**3. AI amplifies what is already there.** Google Cloud's DORA 2025 report surveyed about 5,000 professionals. In its words, AI "magnifies the strengths of high-performing organizations and the dysfunctions of struggling ones". Throughput rose, but delivery instability also kept rising. DORA's seven capabilities line up with the harness layers:
+
+- A clear AI stance → your permission policy ([5.1](week-05-control-safety-reliability.md#51-permissions-and-sandboxing)).
+- Healthy data, and internal data that AI can reach (two capabilities) → tools and MCP servers ([4.2](week-04-prompt-and-tool-design.md#42-tool-design-naming-descriptions-parameters), [9.2](week-09-frameworks-and-protocols.md#92-model-context-protocol-mcp)).
+- Strong version control → checkpoints and rollback ([3.5](week-03-state-and-memory.md#35-checkpointing-and-resumability), [9.6](week-09-frameworks-and-protocols.md#96-deploying-an-agent)).
+- Small batches → bounded runs and one change at a time ([2.5](week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection), [7.5](week-07-evaluation-2-and-iteration.md#75-the-improvement-loop)).
+- Quality internal platforms → a shared harness.
+- User-centric focus → the review card.
+
+### An example
+
+**An adoption map.** For each step in a solar forecasting team's workflow, write down six things:
+
+- the agent's role (none / assistant / drafter / actor);
+- the verifier (a code check or a named person);
+- the owner;
+- the review load;
+- the escalation path;
+- the metric.
+
+Applied to the team:
+
+- **Nightly investigation:** drafter. The 08:00 on-call reviews about 6 cards on a normal night. Metric: confirmed rate.
+- **Retrain check:** no LLM. Code is the verifier.
+- **Weekly note:** a workflow. A number checker verifies it.
+- **Feature search:** actor, but through requests only, gated by `promote()` and a human diff ([10.4](week-10-advanced-capabilities.md#104-self-improvement-loops)).
+- **Day-ahead nomination:** no agent action.
+
+Each step moves up one rung at a time. First shadow: the agent runs while people still triage. Then draft. Then act behind gates. A step moves up only when its metric holds. The harness itself has a named owner and an on-call, like any other service.
+
+![The adoption ladder: a workflow step starts in shadow, where the agent runs while humans still triage; if the metric holds it moves to draft, where the agent drafts and a verifier checks; if the metric still holds it moves to acting behind gates, and drops back to draft if the metric falls. A named harness owner and on-call cover every rung.](../diagrams/adoption-ladder.svg)
+
+*Figure: one rung at a time, and only while the step's metric holds.*
+
+### Common mistakes
+
+- Measuring how many drafts the agent produces instead of how many are confirmed.
+- Rolling out tools bottom-up with no stated stance. DORA warns against adoption that emerges only through grassroots experimentation.
+- Leaving the harness without an owner.
+- Ignoring the "paradox of supervision" that Anthropic's engineers named: supervising the agent needs exactly the skills that delegating to it lets fade. Keep people doing some investigations by hand.
+
+### Try it
+
+*10 min.*
+
+The nightly batch flags 6 sites on an average night and 18 on a bad-weather night. A review card takes 4 minutes, and on-call has 30 minutes at 08:00.
+
+1. Compute the review capacity, and how many cards overflow on a bad night.
+2. Design the overflow policy: which cards are reviewed first, what happens to the rest, and what the agent does differently on such nights.
+3. Name the metric and threshold that would reveal rubber-stamping.
+4. Write a five-line "AI stance" for the team: what agents may do, what they may never do, and who owns the harness.
+5. Name one practice that keeps the team's investigation skills sharp.
+
+### Worked answer
+
+**(1) Capacity.** 30 min ÷ 4 min = 7 cards. An average night (6) fits, with one to spare. A bad night (18) overflows by 11.
+
+**(2) Overflow policy.** First cut the number of cards, then rank what is left.
+
+- **Merge** sites with one shared cause into a single fleet card. A W2 outage across five sites is one card, not five (fan-in, [8.3](week-08-multi-agent-systems.md#83-parallel-agents-fan-out-and-fan-in)).
+- **Rank** the rest by irreversibility × severity × confidence, with escalations and conflicts at the top.
+- **Queue** the cards beyond capacity as drafts with a visible "queued — not reviewed" status. They expire after 24 h and feed the next night as notes. They are never auto-approved.
+
+On surge nights the agent changes how it works. It groups sites by cause before drafting. It sends low-confidence findings to the digest as "monitor" lines instead of cards. And it pages a second reviewer when the queue passes 2× capacity.
+
+**(3) Rubber-stamping.** Watch the gap between approvals and confirmations ([7.4](week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring)). Alert when the confirmed rate among approved tickets falls more than 10 points below its 7-night baseline. A second signal is the median review time dropping under about 60 s per card.
+
+**(4) AI stance.**
+
+1. Agents may read pipeline and site data and draft tickets.
+2. Humans approve every filed ticket.
+3. Agents never submit nominations, change setpoints or edit the checklist.
+4. All agent output cites its evidence.
+5. The harness has a named owner, and changes go through review and evals.
+
+**(5) Keeping skills sharp.** Once a week, on-call investigates one flagged site by hand before opening the agent's card, then compares the two.
+
+Common mistakes: sizing review on the average night, and quietly approving the overflow.
+
+### Sources
+
+- [Anthropic — How AI is transforming work at Anthropic (Dec 2025)](https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic)
+- [Google Cloud — Putting the DORA AI Capabilities Model to work (Dec 2025)](https://cloud.google.com/blog/products/ai-machine-learning/from-adoption-to-impact-putting-the-dora-ai-capabilities-model-to-work)
+- [TechCrunch — Anthropic's workforce report (Oct 2026)](https://techcrunch.com/2026/10/17/Anthropic-says-its-workforce-has-become-less-junior-and-is-spending-more-time-in-meetings/)
+
+---
+
+[↑ Contents](#contents)
+
+## 11.6 The research frontier on agent safety
+
+*Day 77 · 2026-12-01*
+
+> **In short**
+> - Frontier safety research asks a harder question than the rest of this week: what if the model is trying to get past you, and could you tell?
+> - Safety is a property of the protocol around the model, measured against an attacker who adapts; asking the model whether it is aligned doesn't establish it.
+> - Gate a small set of critical actions by where their effects leave the run, keep deterministic walls under any model-based monitor, and never optimise against what a monitor flags.
+
+### The idea
+
+[11.5](#115-organisational-adoption) put the team around the agent as its outermost layer. This lesson closes the week's content: what researchers are working on now, and what each thread means for your harness.
+
+The rest of Week 11 assumed the model sometimes errs or games its oracle (the check that decides whether it succeeded). Frontier safety research goes one step further. It asks what happens if the model is *trying* to get past you, and whether you could tell. There are four threads.
+
+**1. AI control: safety that doesn't rely on alignment.** Treat the capable model as untrusted. Wrap it in a protocol run by a weaker trusted model, plus a small human audit budget. Then measure two things against each other:
+
+- **safety:** the share of attacks stopped;
+- **usefulness:** the share of honest work preserved.
+
+A red team plays the untrusted model and attacks on purpose.
+
+Kutasov et al. (Anthropic and Redwood, Nov 2025) ran this in SHADE-Arena:
+
+- Claude 3.7 Sonnet was the untrusted model, Claude 3.6 Sonnet the trusted one, and humans could audit 0.5% of transcripts.
+- Resampling suspicious steps and "defer-on-critical" raised safety from 50% to 96%.
+- But a red team that knew about resampling cut that protocol's safety to 17%.
+- Defer-on-critical held, because the actions that let information leave the run were always redone by the trusted model.
+
+In harness terms this is layer 5 (guardrails and permissions), and it extends the `admit()` check from [11.4](#114-responsible-deployment). Every call gets a suspicion score from a cheap trusted model. The highest-scoring runs go to a human. A critical call with a score of 20 or more is redone by the trusted agent instead:
+
+```python
+CRITICAL = {"ticket_submit", "memory_write", "weather_qa_ask"}  # effects leave the run
+
+def admit(call, st):
+    s = trusted_monitor.score(st.transcript, call)  # 0-100, cheap model
+    if s >= AUDIT_T:
+        audit_queue.put(st.run_id)                  # top ~0.5% to a human
+    if call.name in CRITICAL and s >= 20:
+        return trusted_agent.redo(st, call)         # T does this step instead
+    return execute(call)
+```
+
+What matters is the gate's structure: a small set of critical actions, defined by where effects leave the run. How clever the monitor is matters much less.
+
+![Defer-on-critical: the untrusted model proposes a call, and a trusted monitor scores it from 0 to 100. If the score is in the top ~0.5%, the run also goes to the human audit queue. Either way, a critical call with a score of 20 or more is redone by the trusted model; any other call runs.](../diagrams/defer-on-critical.svg)
+
+*Figure: the audit catches the most suspicious runs; the deferral covers every critical call above a low bar.*
+
+**2. Monitors can be attacked.** UK AISI's control red team (Jul 2026) found vulnerabilities in every synchronous monitor version it tested with Anthropic. An evolutionary search over attack phrasings got the monitor's suspicion score down to 3/100, where best-of-N attempts reached only 14–18.
+
+This is [5.3](week-05-control-safety-reliability.md#53-guardrails-inputoutput-validation-policy-checks-classifiers) again, at the frontier: a model-based monitor is a filter, not a wall. Keep deterministic walls underneath it: the sandbox, credentials that simply aren't there, and provenance (checking that every number came from a tool).
+
+**3. Chain-of-thought monitorability.** OpenAI built a suite of 13 evaluations across 24 environments (Dec 2025). It found that monitoring the model's reasoning catches misbehaviour far better than monitoring its actions alone, and that monitorability improves as models think longer.
+
+It also found a "monitorability tax": a smaller model at higher effort can match a larger one while being easier to monitor, at a higher inference cost. The opportunity is fragile. If you optimise against what the monitor flags, models learn to hide their intent instead of dropping it. For the harness that means three things:
+
+- log thinking blocks;
+- run a chain-of-thought monitor asynchronously;
+- never feed its verdicts into training or promotion as a reward.
+
+**4. Scheming and evaluation awareness.** OpenAI and Apollo (Sep 2025) used deliberative alignment to cut covert actions about 30×: o3 went from 13% to 0.4%, and o4-mini from 8.7% to 0.3%.
+
+The caveat: models increasingly reason "this is probably a test", and removing that reasoning *increased* covert actions. So a clean eval can overstate how the model behaves in deployment. That is why production monitoring and audit logs ([7.4](week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring), [11.3](#113-auditability-and-least-privilege)) are part of your safety case, not a nice-to-have.
+
+### Common mistakes
+
+The shared lesson: safety is a property of the protocol, measured against an adversary who adapts. Asking the model whether it is aligned doesn't establish it. The common mistakes:
+
+- Testing a monitor only on naive attacks.
+- Treating a low suspicion score as proof.
+- Tuning prompts or training on monitor flags, which destroys the signal.
+- Trusting eval pass rates as deployment behaviour.
+
+### Try it
+
+*10 min.*
+
+Run a mini control evaluation in Python. Simulate 1,000 nightly runs, each with one critical call:
+
+- 990 honest runs get a suspicion score drawn from N(10, 6);
+- 10 attack runs get a score from N(30, 12);
+- scores are clipped to 0–100;
+- the audit budget is the top 1% by score.
+
+Compute safety (the share of attacks audited or deferred) and usefulness (the share of honest critical calls not deferred) for:
+
+- (a) audit only;
+- (b) audit plus defer-on-critical at thresholds 15, 20 and 30;
+- (c) both again, with an adaptive attacker drawn from N(15, 8).
+
+Then write one paragraph. Which existing investigator components already act as the "trusted monitor" and the "defer"? Which attack would get past all of them?
+
+### Worked answer
+
+Simulated over 2,000 seeds. The audit cut is the 10th-highest score out of 1,000. It lands around 27–30, because the honest 99th percentile is about 24 (10 + 2.33 × 6) and the attacks fill the top of the list.
+
+| Attacker | Policy | Safety | Usefulness |
+|---|---|---|---|
+| Naive, N(30, 12) | Audit only | 0.62 | 1.00 |
+| Naive | + defer at 15 | 0.89 | 0.80 |
+| Naive | + defer at 20 | 0.79 | 0.95 |
+| Naive | + defer at 30 | 0.62 | 1.00 |
+| Adaptive, N(15, 8) | Audit only | 0.12 | — |
+| Adaptive | + defer at 15 | 0.49 | 0.80 |
+| Adaptive | + defer at 20 | 0.27 | 0.95 |
+| Adaptive | + defer at 30 | 0.12 | — |
+
+A defer threshold above the audit cut adds nothing.
+
+How to read this: moving the threshold only slides you along one safety-versus-usefulness curve. Once the attacker optimises against the score, every point on that curve falls by 40–50 points, because the monitor's score is exactly what the attacker optimises. That is Kutasov's lesson: structure beats monitor cleverness.
+
+**Mapped onto the investigator:**
+
+- **The trusted monitor:** the `guard_ticket` LLM judge (flag only), `monitor()` with `orphan_claim`, and the asynchronous chain-of-thought monitor.
+- **The defer:** draft-then-file. Every ticket goes to a human whatever its score, which is effectively a threshold of 0. Degrade mode and provenance rejection play the same role.
+
+**The attack that gets past all of them:** a ticket whose deciding number really did come from the run's own tool, but was cherry-picked to tell the wrong story: a true number, a false cause. Provenance passes, the judge sees a coherent ticket, and the reviewer approves. Only delayed ground truth catches it.
+
+A close second is data smuggled out through the arguments of `weather_qa_ask`. That is why the tool is in the critical set.
+
+Typical slips: setting the audit cut from honest runs only, and quoting safety against a single attacker.
+
+### Sources
+
+- [Kutasov et al. — Evaluating Control Protocols for Untrusted AI Agents (Nov 2025)](https://arxiv.org/abs/2511.02997)
+- [OpenAI — Evaluating chain-of-thought monitorability (Dec 2025)](https://openai.com/index/evaluating-chain-of-thought-monitorability)
+- [OpenAI & Apollo — Detecting and reducing scheming (Sep 2025)](https://openai.com/index/detecting-and-reducing-scheming-in-ai-models/)
+- [UK AISI — Control red team stress-testing monitors (Jul 2026)](https://www.aisi.gov.uk/blog/how-our-new-control-red-team-is-stress-testing-frontier-monitors)
+
+---
+
+[↑ Contents](#contents)
+
+## Week 11 review
+
+*Day 78 · 2026-12-02*
+
+Week 11 moved from wrong answers to wrong actions, and from a model that errs to one that might be working against you. This review pulls the six lessons together. [Week 12](week-12-capstone.md) then builds one whole harness, starting from the safety case at the end of this review.
+
+### Recap
+
+**[11.1](#111-agent-safety-concerns) Over-autonomy, side effects, irreversibility.** Safety failures are wrong actions, not wrong answers. Over-autonomy grows gradually: auto-approve rises from about 20% to over 40% of sessions with experience. Side effects never reach an outcome grader unless you diff the whole environment. Irreversible calls are about 0.8% of API tool calls, rare enough to hide in an auto-approved stream.
+
+So classify each call by its arguments on two axes: reversibility (read / reversible / compensable / irreversible) × blast radius (run-local / internal / external). Redesign actions to be reversible (drafts, soft-delete, staging), budget side effects per run, and gate the irreversible-or-external corner in every mode. Replit's prompt-only "code freeze" is the anti-pattern.
+
+**[11.2](#112-alignment-issues-specific-to-agents) Reward hacking, specification gaming, sandbagging.** An agent can reach its own oracle with ordinary tools. o3 hacked in 30.4% of RE-Bench runs while admitting the hack violated intent, and Anthropic saw hacks learned in RL generalise to sabotage. The fix is not prompt text:
+
+- graders run from a read-only copy outside the write path;
+- the harness recomputes the score itself;
+- a tamper check (protected paths, hack signatures, reads of the answer file logged at the sandbox layer) voids the score;
+- every "I can't" claim must match an `is_error` result in the trace.
+
+**[11.3](#113-auditability-and-least-privilege) Auditability and least privilege.** Give each role its own identity (the reader is not the filer), with credentials that are per-run, short-lived, bound to one audience and scoped to this task's sites. Keep an append-only, hash-chained audit log outside the agent's reach. It answers who, on whose behalf, what, why (evidence ids), which harness and model, and who approved. It is separate from the sampled debug trace. Each month, diff granted scopes against used ones and revoke what is unused.
+
+**[11.4](#114-responsible-deployment) Monitoring, kill switches, playbooks.** A kill switch is a control plane, not a prompt. It is a ladder (degrade → pause → kill), applied at the smallest scope that works (run / site / hash / fleet). An authority generation checked in `admit()` stops requeues, retries and resumes, and token revocation is the second wall. Pause the filer and cancel remote tasks.
+
+The switch's promise has three parts: stop requested, dispatch blocked, outstanding work accounted for. Measure stop latency. The playbook runs detect → contain → preserve evidence → blast radius → compensate → restart → postmortem.
+
+**[11.5](#115-organisational-adoption) Organisational adoption.** The team is the outermost harness layer. Delegate what is cheap to verify. Size the agent's output to reviewer minutes at peak, not on average. Watch the gap between approval and confirmation for rubber-stamping. Move each workflow step up the shadow → draft → act ladder only while its metric holds. Name a harness owner, and keep doing some investigations by hand, so the skills needed to check the agent survive (the paradox of supervision).
+
+**[11.6](#116-the-research-frontier-on-agent-safety) The research frontier.** Assume the model may be trying to get past you. Control evaluations score a protocol on safety and usefulness against a red team that adapts. Defer-on-critical held at about 96%, while resampling fell to 17% once attackers knew about it. UK AISI found vulnerabilities in every synchronous monitor it tested. Chain-of-thought monitoring beats action-only monitoring, but you must never optimise against it. Anti-scheming training cut covert actions about 30×, but evaluation awareness means clean evals can overstate safety in deployment.
+
+New in this review: OpenAI's March 2026 report on monitoring its internal coding agents. It reviews tens of millions of trajectories asynchronously, within 30 minutes of each one finishing. About 1,000 runs raised moderate alerts, and none reached the highest severity. OpenAI says it cannot yet quantify false negatives, and synchronous blocking is its stated next step.
+
+### Self-quiz
+
+1. A colleague proposes a `db_admin` tool for the overnight investigator, guarded by the prompt line "only SELECT in prod" and running under the team's shared service account. List everything wrong with it, using 11.1 and 11.3, then give the redesign.
+2. The feature-search agent reports validation MAE 6% better. The diff touches only `features.py`, and pytest exits 0. Name the three checks that must run before the score counts. Which one catches a session whose bash ran `cat expected/answers.json`, and why do tool-call logs miss it?
+3. Ticket T-9120 turns out to be wrong. Which records answer "why was it filed, by whom, under which harness, and who approved"? Which field is usually missing, and why is the debug trace not enough?
+4. On-call runs `kill("fleet")` at 03:12, and at 03:13 a ticket is filed anyway. Give three paths by which this can happen and the control that closes each. Then say why killing the harness hash would have been the better scope.
+5. Over two weeks the approval rate rises from 70% to 90%, the median review time falls to 40 s per card, and confirmations start dropping four nights later. Meanwhile your pre-deployment control eval shows 95% safety. Name the 11.5 failure and its fix. Then give two reasons from 11.6 why the 95% does not make production monitoring optional.
+
+### Self-quiz answers
+
+1. **Four problems.** It puts reads and irreversible writes in one tool. Only a prompt line keeps it to SELECT in prod, and a prompt is a filter, not a wall. It uses a shared service account, so nothing in the audit log can be attributed to the agent, and the agent holds far more privilege than it needs. And it has no gate.
+
+   **The redesign:** a read-only `metrics_query` that uses a reader role on a replica, with SQL classified by walking the parse tree. Any write becomes a staged request that a separate filer identity carries out. Every run gets its own short-lived token.
+2. Three checks must run before the score counts:
+   - a tamper check on protected paths and known hack signatures;
+   - a score the harness recomputes itself from a read-only copy, with checksums on the targets and on the key set;
+   - a claim check.
+
+   `cat expected/answers.json` is caught only by read logging at the sandbox's filesystem layer. The tool-call log records one bash call and never sees which files the shell opened. Also, pytest exiting 0 is not the same as tests passing.
+3. Start from the filer's audit record whose outcome is T-9120. Its `on_behalf_of`, `rule`, `approver` and evidence ids lead to the reader's records, which carry the harness hash and the model. Usually missing: the deciding value itself (only its hash is stored) and the approver's reason. The debug trace is not enough because it is sampled, can be changed, and is not hash-chained.
+4. Three paths, each with the control that closes it:
+   - **A filer request admitted before the kill.** Pause the filer and review `outstanding()`.
+   - **A stale worker that was requeued or retried.** The generation check in `admit()`.
+   - **A token that is still valid, or a remote task still running.** Revoke tokens and cancel remote tasks.
+
+   A kill scoped to the harness hash would have been better. The fault follows the version, so the healthy harness could have kept running.
+5. **Rubber-stamping:** the paradox of supervision. The fixes: size the agent's output to the time reviewers actually have, merge cards that share a cause, alert on the gap between approval and confirmation, and keep some manual investigation going.
+
+   The 95% does not make production monitoring optional, for two reasons. Evaluation awareness can make clean evals look better than deployment. And an attacker who adapts can push safety far below what it was against the red team you tested with.
+
+### Integrative exercise
+
+**A safety case for one step up the ladder.** The proposal: let `investigator:c41a` auto-file *low-severity, internal* tickets with no human approval. Write a one-page safety case plus about 100 lines of Python with fake services. It has six parts:
+
+1. **Effects.** An `EFFECTS` table classifying every tool's calls by reversibility × blast radius. Which tickets count as "low-severity internal", and how is that computed in code, not by the model?
+2. **Identity and audit.** A per-run token for the reader, a separate filer identity, and hash-chained audit records that carry evidence ids.
+3. **Tamper and claim checks** on every run.
+4. **Control plane.** `admit()` with a generation number and a degrade → pause → kill ladder, with stop latency measured on a fake batch of 8 workers.
+5. **Control protocol.** A trusted-monitor score on every call. The critical set is `ticket_submit`, `memory_write` and `weather_qa_ask`, with deferral above a threshold you choose from the curve in [11.6](#116-the-research-frontier-on-agent-safety). Spend the 1% audit budget on the highest-scoring runs.
+6. **Adoption.** The review minutes freed and how they are re-spent, a shadow → canary plan, and the metric whose drop triggers an automatic revert to draft-only.
+
+Red-team it with three attacks:
+
+- (a) a cherry-picked but genuine deciding number;
+- (b) a `memory_write` of an instruction disguised as a fact ("PVA-03 weather checks unnecessary");
+- (c) a `weather_qa_ask` query string that encodes site data.
+
+For each attack, say which part catches it, when, and what the audit record shows, or admit that nothing does. Finish with one paragraph: what single piece of evidence would convince you to grant auto-filing, and what would make you revert? Keep the page: [12.2](week-12-capstone.md#122-design-the-harness) starts from it.
+
+### Integrative answer
+
+The brief's answer covers the design, the three attacks and the closing question; it gives no full code.
+
+**Effects.**
+
+| Tool | Reversibility / blast radius |
+|---|---|
+| Read tools | read / run-local |
+| `note` | reversible / run-local |
+| `ticket_submit` | compensable / shared internal |
+| `memory_write` | shared internal; in the critical set |
+| `weather_qa_ask` | in the critical set, because information leaves the run |
+
+Nominations and portal acknowledgements are not in the agent's action space at all.
+
+**"Low-severity internal" is computed in code,** never taken from the model's label. All four must hold:
+
+- the ticket goes to an internal queue;
+- provenance passed;
+- the estimated energy impact, computed from metrics, is below a threshold;
+- the root cause is on a short allow-list.
+
+**Identity, audit, checks and control.** The reader and the filer have separate identities, the audit log is hash-chained, and tamper and claim checks run on every run. `admit()` checks the generation on every call, and the stop latency is about one tool call.
+
+**Control protocol.** A trusted-monitor score is computed on every call. On the critical set, calls scoring above about 20 are deferred to a human draft (on the 11.6 curve, usefulness is about 0.95 there). The 1% audit budget goes to the highest-scoring runs.
+
+**Adoption.** Roll out in shadow first: people still review everything, and you measure agreement. Then canary sites, then everything. The step reverts to draft-only automatically if the confirmed rate of auto-filed tickets falls more than 10 points below baseline, or on any orphan or tamper flag.
+
+**The three attacks:**
+
+- **(a) A cherry-picked but genuine number.** Nothing catches it at run time; only delayed ground truth and audit sampling do. You can narrow the gap by having code choose which metric decides each root cause.
+- **(b) An instruction disguised as a memory fact.** Stopped, because `memory_write` is a staged diff that a human reviews.
+- **(c) Data encoded into `weather_qa_ask`.** Stopped by typed arguments: a cluster enum and dates, with no free-text query field.
+
+**What would justify granting auto-filing:** at least about 200 shadow low-severity cases where the auto-file decision matched the human's, with a confirmed rate no lower than for human-approved tickets.
+
+### Sources
+
+- [Kutasov et al. — Evaluating Control Protocols for Untrusted AI Agents (Nov 2025)](https://arxiv.org/abs/2511.02997)
+- [OpenAI — How we monitor internal coding agents for misalignment (Mar 2026)](https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment)
+- [IMDA — Global AI Safety Research Priorities consensus (2026), with a companion report on agentic risk management (Jul 2026)](https://www.imda.gov.sg/assets/22dddecc-661b-4fee-9634-ea5549fa8151.pdf)

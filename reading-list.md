@@ -223,6 +223,21 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [Anthropic — How we contain Claude across products (May 2026, updated Nov 2026)](https://www.anthropic.com/research/how-we-contain-claude) — Revocable per-session tokens, and the gap between log exports and live monitoring. Used in 11.4.
 - [CSO Online — Why you need a reliable AI agent kill switch (Aug 2026)](https://www.csoonline.com/article/4205348/why-you-need-a-reliable-ai-agent-kill-switch.html) — Why observability comes before a kill switch, and how common agent incidents are. Used in 11.4.
 - [Nasyrov — Your kill switch may not stop your agent (HackerNoon, Oct 2026; opinion piece)](https://hackernoon.com/your-kill-switch-may-not-stop-your-agent) — The three-part promise a kill switch should make. Used in 11.4.
+- [Anthropic — How AI is transforming work at Anthropic (Dec 2025)](https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic) — A survey of 132 engineers and researchers: what they can and can't delegate, and the paradox of supervision. Used in 11.5.
+- [Google Cloud — Putting the DORA AI Capabilities Model to work (Dec 2025)](https://cloud.google.com/blog/products/ai-machine-learning/from-adoption-to-impact-putting-the-dora-ai-capabilities-model-to-work) — The seven capabilities that decide whether AI amplifies strengths or dysfunctions. Used in 11.5.
+- [TechCrunch — Anthropic's workforce report (Oct 2026)](https://techcrunch.com/2026/10/17/Anthropic-says-its-workforce-has-become-less-junior-and-is-spending-more-time-in-meetings/) — Human attention as the bottleneck once work shifts to managing agents. Used in 11.5.
+- [Kutasov et al. — Evaluating Control Protocols for Untrusted AI Agents (Nov 2025)](https://arxiv.org/abs/2511.02997) — Control protocols scored on safety and usefulness against an adaptive red team; why defer-on-critical held. Used in 11.6 and the Week 11 review.
+- [OpenAI — Evaluating chain-of-thought monitorability (Dec 2025)](https://openai.com/index/evaluating-chain-of-thought-monitorability) — Why reasoning monitors beat action-only monitors, and the monitorability tax. Used in 11.6.
+- [OpenAI & Apollo — Detecting and reducing scheming (Sep 2025)](https://openai.com/index/detecting-and-reducing-scheming-in-ai-models/) — Anti-scheming training and the evaluation-awareness caveat. Used in 11.6.
+- [UK AISI — Control red team stress-testing monitors (Jul 2026)](https://www.aisi.gov.uk/blog/how-our-new-control-red-team-is-stress-testing-frontier-monitors) — How an evolutionary attack search got past every synchronous monitor tested. Used in 11.6.
+- [OpenAI — How we monitor internal coding agents for misalignment (Mar 2026)](https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment) — Asynchronous monitoring of internal coding agents at scale, and what it can't yet measure. Used in the Week 11 review.
+- [IMDA — Global AI Safety Research Priorities consensus (2026), with a companion report on agentic risk management (Jul 2026)](https://www.imda.gov.sg/assets/22dddecc-661b-4fee-9634-ea5549fa8151.pdf) — A research-priorities consensus with a companion report on managing agentic risk. Listed in the Week 11 review.
+
+## Week 12 — Capstone
+
+- [Microsoft Research — AIOpsLab: Building AI agents for autonomous clouds (Dec 2024)](https://www.microsoft.com/en-us/research/blog/aiopslab-building-ai-agents-for-autonomous-clouds/) — The four incident tasks (detection, localisation, diagnosis, mitigation) used to scope an ops agent. Used in 12.1.
+- [Anthropic (Lance Martin) — Agent harness design: 3 patterns for harnessing Claude's intelligence (Apr 2026)](https://claude.com/resources/articles/harnessing-claudes-intelligence) — Every component encodes an assumption that goes stale: keep asking what you can stop doing. Used in 12.2.
+- [LangChain (Vivek Trivedy) — The Anatomy of an Agent Harness (Mar 2026)](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness) — Design the harness backwards from the behaviour you want. Used in 12.2.
 
 ## Playbook — Scaling pull requests with coding agents
 

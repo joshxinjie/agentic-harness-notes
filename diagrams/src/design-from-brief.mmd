@@ -1,0 +1,5 @@
+flowchart TD
+    B["Capstone brief<br>(layer 0)"] --> L["Derive tools, prompt,<br>permissions and state"]
+    L --> C{"Each component: traces<br>to a brief field or<br>a failure you have seen?"}
+    C -->|"yes"| V["Build it in v0"]
+    C -->|"no"| N["'Not in v0' list, with<br>the event that adds it"]
