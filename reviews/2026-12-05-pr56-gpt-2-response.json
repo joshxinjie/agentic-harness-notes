@@ -1,0 +1,46 @@
+{
+ "review": "2026-12-05-pr56-gpt-2.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-05",
+ "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+ "response": {
+  "schema_version": 1,
+  "summary": "I made both fixes in a slightly different way from the reviewer's proposals (2 modify, 0 accept/reject/defer). F1: in 11.6, the trusted model's replacement now gets only the conversation before the rejected call, and a dated note says why. F2: in 11.5, a dated note says \"workflow\" describes the setup, not the agent's role. Check first: I couldn't open Kutasov et al. section 3.1 myself (no web access), so F1 relies on the reviewer's citation. Also, a shell write to CHANGELOG.md was refused for lack of approval, so I made that change with the Edit tool. 33 tests passed.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "modify",
+    "reason": "The problem is real: `propose(st, call)` handed the rejected call to the trusted model. My fix is smaller than the reviewer's: the sketch now calls `trusted_agent.propose(st.transcript)`. The sketch's monitor already treats `st.transcript` and `call` separately, so the transcript is the conversation before the call. I kept the existing dated-note pattern and didn't add the call-ID bookkeeping the reviewer suggested; the sketch never used it. I couldn't open the paper myself, so the section 3.1 claim rests on the reviewer's citation.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (sketch line and new dated note in 11.6); CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/run.py: the revised choose() with stubs and a SENTINEL-7731 rejected call; the replacement was returned and the sentinel never reached propose()."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "modify",
+    "reason": "Right: 1.1 defines a workflow as an architecture (predefined code paths), not one of the map's four roles. I kept the email wording and added a dated note that the example leaves the role unspecified, linking to 1.1 and asking readers to record the role separately. This is the reviewer's change, but as a note under the bullet with a link added. The glossary entry is correct as written, so I didn't change it.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (dated note under the weekly-note bullet in 11.5); CHANGELOG.md",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read week-01 lines 58-60 (workflow = predefined code paths) and the 11.5 role list at line 630; link checker reports no bad links."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 33 passed, including the link checker and contents check."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "printf … — 3 commands (&&); pipe; redirect"
+  }
+ ]
+}
