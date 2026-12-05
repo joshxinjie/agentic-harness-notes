@@ -76,7 +76,7 @@ A session should have at most two of: (A) handles untrusted input, (B) can reach
 Instruction files kept in a repository that a coding-agent harness puts into the prompt. Best kept short (about 100–200 lines), as a map to fuller docs rather than a dump. Details in 3.4. See [1.4](weeks/week-01-what-an-agent-is.md#14-what-a-harness-is).
 
 **AI control (control evaluation)**  
-Safety that doesn't rely on the model being aligned: treat the capable model as untrusted, wrap it in a protocol run by a weaker trusted model plus a small human audit budget, and measure safety (attacks stopped) against usefulness (honest work preserved), with a red team attacking on purpose. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+Safety that doesn't rely on the model being aligned: treat the capable model as untrusted, wrap it in a protocol run by a weaker trusted model plus a small human audit budget, and measure safety (roughly, attacks stopped before one succeeds) against usefulness (roughly, honest work preserved), with a red team attacking on purpose. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
 
 **AIOpsLab incident tasks**  
 Microsoft's AIOpsLab splits incident work into four tasks: detection, localisation, root-cause diagnosis and mitigation. Scoping an ops agent means choosing which of the four it owns. See [12.1](weeks/week-12-capstone.md#121-capstone-brief).
@@ -361,7 +361,7 @@ A policy guardrail on the final output: any number a ticket cites as evidence mu
 The earliest step in a failed run where a correction would have turned the failure into a success (Who&When). It is rarely the last bad step, because errors compound. See [7.1](weeks/week-07-evaluation-2-and-iteration.md#71-reading-a-transcript).
 
 **Defer-on-critical**  
-A control protocol: a small set of critical actions, defined by where effects leave the run, is redone by the trusted model whenever the monitor's suspicion score passes a threshold. In Kutasov et al.'s tests it held up against a red team that knew about it, where resampling did not. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
+A control protocol: a small set of critical actions, defined by where effects leave the run, is always redone by the trusted model, as is any other action whose suspicion score from the monitor passes a threshold. In Kutasov et al.'s tests it held up against a red team that knew about it, where resampling did not. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
 
 **Degrees of freedom (skills)**  
 Anthropic's writing rule for how strict a skill should be. Low freedom (exact steps, scripts) for fragile operations where order matters — a "narrow bridge with cliffs on both sides". High freedom (general direction) where many approaches work — an "open field". See [4.5](weeks/week-04-prompt-and-tool-design.md#45-skills-procedural-knowledge-loaded-on-demand).

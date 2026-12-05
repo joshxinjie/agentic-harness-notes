@@ -69,6 +69,8 @@ Scoping means choosing which of the four the agent owns.
 9. **Baseline:** what on-call does today, in minutes per site and hit rate. Measure it before building.
 10. **Constraints:** read-only, the data stays under the team's data agreement, and a single human gate.
 
+*Note (2026-12-05, PR #56 review):* field 6 lists four statuses, but the loop the capstone reuses (from the [Week 2 review](week-02-core-mechanics.md#week-2-review)) returns five: success, budget, stuck, refusal and error ([2.5](week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection)). A refusal, from the planner or during the run, stays `refusal` and is counted on its own in the status mix ([6.4](week-06-evaluation-1.md#64-trajectory-level-metrics-passk-steps-cost-tool-call-accuracy)). Read field 6 as "exactly one of success / budget / stuck / refusal / error".
+
 ![Scoping the capstone with AIOpsLab's four incident tasks: detection stays as threshold code; the agent owns localisation and root-cause diagnosis, which end in a draft ticket or an all-clear behind one human gate; mitigation, such as re-running jobs, editing config or re-nominating, is out of scope.](../diagrams/capstone-scope.svg)
 
 *Figure: the agent owns the middle two tasks; detection stays in code and mitigation stays out.*
@@ -165,6 +167,8 @@ Put the two together and you get one rule. Every component must trace back to a 
 
 Add the quarantined `archive_search_incidents` and `archive_read_doc`, plus `ticket_draft`, and that makes nine tools. The matrix turned up two tools (marked new) that none of the earlier weeks' sketches had. Without them, the agent can reach those two causes only by guessing, or it files `none_found`. This check is the most useful thing you'll do in this lesson.
 
+*Note (2026-12-05, PR #56 review):* "this run's own tool calls" is too loose. The two archive tools return quarantined documents, and a document can carry a forged number, like the 38 in the [Week 5 review](week-05-control-safety-reliability.md#week-5-review). Quarantine limits what a document can make the agent do; it does not turn its numbers into measurements. So provenance counts numbers only from the data tools in the matrix, including the new `site_get_config` and `model_get_backtest`. It never counts the archive tools, an extractor or `ticket_draft`, as with the `DATA_TOOLS` allow-list in [9.1](week-09-frameworks-and-protocols.md#91-framework-landscape). A 38 found only in an archive document fails the check.
+
 **Step 2: the prompt.** Four stable sections, under 400 tokens in total:
 
 1. **Role:** a read-only investigator whose output is a ticket draft.
@@ -202,6 +206,8 @@ Long-term memory is the site files, curated by people and read-only for the agen
 ### Where it lives in the harness
 
 This lesson assembles layers 1, 2, 4 and 5 (prompts, tools and the executor, state, and guardrails and permissions). Layer 3 (loop control) is `run_site` as built in [3.1](week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state), unchanged.
+
+*Note (2026-12-05, PR #56 review):* not quite unchanged. The full loop in the [Week 2 review](week-02-core-mechanics.md#week-2-review), which 3.1 builds on, counts only `submit_ticket` as success and nudges any other end of turn. Run as it is, it executes a valid `ticket_draft` and still ends in `budget`. The capstone finishes with `ticket_draft` or an explicit all-clear (field 6 and Step 2), so the completion check must change. A `ticket_draft` that passes the executor's checks, or an explicit all-clear, returns `success`. A plain end of turn with neither still gets the "not submitted yet" nudge.
 
 ### Common mistakes
 

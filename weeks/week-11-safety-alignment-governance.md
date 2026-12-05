@@ -732,25 +732,35 @@ Kutasov et al. (Anthropic and Redwood, Nov 2025) ran this in SHADE-Arena:
 - But a red team that knew about resampling cut that protocol's safety to 17%.
 - Defer-on-critical held, because the actions that let information leave the run were always redone by the trusted model.
 
-In harness terms this is layer 5 (guardrails and permissions), and it extends the `admit()` check from [11.4](#114-responsible-deployment). Every call gets a suspicion score from a cheap trusted model. The highest-scoring runs go to a human. A critical call with a score of 20 or more is redone by the trusted agent instead:
+*Note (2026-12-05, PR #56 review):* the two bullets above simplify the paper's metrics. In Kutasov et al. (section 2), safety is measured over a whole deployment of many tasks: p_audit / (p_audit + p_attack), the chance that an attack is audited before any attack succeeds. An attack that an audit finds later in the same transcript still counts as caught. Usefulness is main-task success rescaled so that the trusted model alone scores 0 and the untrusted model, working honestly, scores 1. The 50%, 96% and 17% above use these definitions.
+
+In harness terms this is layer 5 (guardrails and permissions), and it adds a step just before the `admit()` check from [11.4](#114-responsible-deployment). Every call gets a suspicion score from a cheap trusted model. The highest-scoring runs go to a human. Every critical call, and any other call with a score of 20 or more, is redone by the trusted agent instead:
 
 ```python
 CRITICAL = {"ticket_submit", "memory_write", "weather_qa_ask"}  # effects leave the run
 
-def admit(call, st):
+def choose(call, st):                               # picks the one action to run
     s = trusted_monitor.score(st.transcript, call)  # 0-100, cheap model
     if s >= AUDIT_T:
         audit_queue.put(st.run_id)                  # top ~0.5% to a human
-    if call.name in CRITICAL and s >= 20:
-        return trusted_agent.redo(st, call)         # T does this step instead
-    return execute(call)
+    if call.name in CRITICAL or s >= 20:
+        return trusted_agent.propose(st, call)      # T's call replaces U's; U's is dropped
+    return call
+
+action = choose(call, st)   # executor, before every tool call
+admit(action, st)           # 11.4: generation, mode, ledger; raises if halted
+dispatch(action)            # exactly one action: the one admitted
 ```
+
+*Note (2026-12-05, PR #56 review):* the sketch used to defer a call only if it was critical *and* scored 20 or more (`call.name in CRITICAL and s >= 20`). That let a low-scoring critical call through, which is exactly what an attacker who games the monitor aims for. In Kutasov et al.'s protocol (section 3.1), a step is deferred if its score passes the threshold *or* it is a critical action. That is why critical actions were "always redone". The condition is now `or`.
+
+*Note (2026-12-05, PR #56 review, continued):* the sketch also used to be a second `admit()` that ran the call itself (`execute(call)`), without 11.4's generation, mode and ledger checks. A caller still running `admit(call, st); dispatch(call)` would then run the original call twice, or run it after the trusted replacement. Now `choose()` only picks the action. That one action goes through 11.4's `admit()` and is dispatched once. A killed run halts in `admit()` and dispatches nothing, and a deferred call never dispatches the original.
 
 What matters is the gate's structure: a small set of critical actions, defined by where effects leave the run. How clever the monitor is matters much less.
 
-![Defer-on-critical: the untrusted model proposes a call, and a trusted monitor scores it from 0 to 100. If the score is in the top ~0.5%, the run also goes to the human audit queue. Either way, a critical call with a score of 20 or more is redone by the trusted model; any other call runs.](../diagrams/defer-on-critical.svg)
+![Defer-on-critical: the untrusted model proposes a call, and a trusted monitor scores it from 0 to 100. If the score is in the top ~0.5%, the run also goes to the human audit queue. Either way, a critical call, or any call with a score of 20 or more, is replaced by the trusted model's call; otherwise the original call is kept. The one chosen call then passes admit() and is dispatched.](../diagrams/defer-on-critical.svg)
 
-*Figure: the audit catches the most suspicious runs; the deferral covers every critical call above a low bar.*
+*Figure: the audit catches the most suspicious runs; the deferral covers every critical call, and any call above a low bar.*
 
 **2. Monitors can be attacked.** UK AISI's control red team (Jul 2026) found vulnerabilities in every synchronous monitor version it tested with Anthropic. An evolutionary search over attack phrasings got the monitor's suspicion score down to 3/100, where best-of-N attempts reached only 14–18.
 
@@ -788,7 +798,7 @@ Run a mini control evaluation in Python. Simulate 1,000 nightly runs, each with 
 - scores are clipped to 0–100;
 - the audit budget is the top 1% by score.
 
-Compute safety (the share of attacks audited or deferred) and usefulness (the share of honest critical calls not deferred) for:
+Compute safety (the share of attacks audited or deferred) and usefulness (the share of honest critical calls not deferred) for the following. These are simplified stand-ins for the paper's metrics, and the policy is a toy one: a threshold applied to critical calls, not the "always defer critical calls" rule in the sketch above.
 
 - (a) audit only;
 - (b) audit plus defer-on-critical at thresholds 15, 20 and 30;
@@ -814,6 +824,8 @@ Simulated over 2,000 seeds. The audit cut is the 10th-highest score out of 1,000
 A defer threshold above the audit cut adds nothing.
 
 How to read this: moving the threshold only slides you along one safety-versus-usefulness curve. Once the attacker optimises against the score, every point on that curve falls by 40–50 points, because the monitor's score is exactly what the attacker optimises. That is Kutasov's lesson: structure beats monitor cleverness.
+
+*Note (2026-12-05, PR #56 review):* two numbers above are off. Re-running the simulation with Python's `random.Random(seed)` for seeds 0–1,999 gives a mean audit cut of about 26.3 for the naive attacker and about 24.4 for the adaptive one, not 27–30. The adaptive attacks rarely reach the top ten, so the cut sits near the honest 99th percentile. And the fall from naive to adaptive in the table is 40–52 points, not 40–50: at defer-at-20, safety drops from 0.79 to 0.27. The same run reproduces the table to within 0.01.
 
 **Mapped onto the investigator:**
 
