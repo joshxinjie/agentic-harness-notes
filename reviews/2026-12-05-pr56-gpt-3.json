@@ -1,0 +1,38 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-05",
+  "input_tokens": 801216,
+  "output_tokens": 1709,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-11-safety-alignment-governance.md",
+   "weeks/week-12-capstone.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 129957,
+  "pr": 56,
+  "review_number": 3,
+  "closing_review": true,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "b52ddee021d06b88d730f242aa695c46b3723d8e"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve\nAll nine earlier findings are addressed in the current files.\nNo new reportable regressions found in this closing review.\nValidation: 33 tests passed; link checker reports bad 0; action-selection checks and simulation rerun passed. External sources were not rechecked offline.",
+  "findings": []
+ }
+}
