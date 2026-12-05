@@ -2,6 +2,8 @@ flowchart TD
     C["Untrusted model<br>proposes a call"] --> M["Trusted monitor<br>scores it 0–100"]
     M --> T{"Score in the<br>top ~0.5%?"}
     T -->|"yes"| Q["Run also goes to the<br>human audit queue"]
-    T -->|"either way"| K{"Critical call and<br>score ≥ 20?"}
-    K -->|"yes"| R["Trusted model<br>redoes the step"]
-    K -->|"no"| X["Run the call"]
+    T -->|"either way"| K{"Critical call, or<br>score ≥ 20?"}
+    K -->|"yes"| R["Trusted model's call<br>replaces it"]
+    K -->|"no"| X["Keep the call"]
+    R --> A["admit(), then<br>dispatch once"]
+    X --> A
