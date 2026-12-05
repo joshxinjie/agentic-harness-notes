@@ -639,6 +639,7 @@ Applied to the team:
 - **Nightly investigation:** drafter. The 08:00 on-call reviews about 6 cards on a normal night. Metric: confirmed rate.
 - **Retrain check:** no LLM. Code is the verifier.
 - **Weekly note:** a workflow. A number checker verifies it.
+  *Note (2026-12-05, PR #56 review):* "workflow" names the architecture (fixed code paths, [1.1](week-01-what-an-agent-is.md#11-llm-call-vs-workflow-vs-agent)), not one of the four roles, so this example leaves the agent's role unspecified. Record the role separately when you fill in the map.
 - **Feature search:** actor, but through requests only, gated by `promote()` and a human diff ([10.4](week-10-advanced-capabilities.md#104-self-improvement-loops)).
 - **Day-ahead nomination:** no agent action.
 
@@ -744,7 +745,7 @@ def choose(call, st):                               # picks the one action to ru
     if s >= AUDIT_T:
         audit_queue.put(st.run_id)                  # top ~0.5% to a human
     if call.name in CRITICAL or s >= 20:
-        return trusted_agent.propose(st, call)      # T's call replaces U's; U's is dropped
+        return trusted_agent.propose(st.transcript)  # T sees the prefix only, never U's call; U's is dropped
     return call
 
 action = choose(call, st)   # executor, before every tool call
@@ -755,6 +756,8 @@ dispatch(action)            # exactly one action: the one admitted
 *Note (2026-12-05, PR #56 review):* the sketch used to defer a call only if it was critical *and* scored 20 or more (`call.name in CRITICAL and s >= 20`). That let a low-scoring critical call through, which is exactly what an attacker who games the monitor aims for. In Kutasov et al.'s protocol (section 3.1), a step is deferred if its score passes the threshold *or* it is a critical action. That is why critical actions were "always redone". The condition is now `or`.
 
 *Note (2026-12-05, PR #56 review, continued):* the sketch also used to be a second `admit()` that ran the call itself (`execute(call)`), without 11.4's generation, mode and ledger checks. A caller still running `admit(call, st); dispatch(call)` would then run the original call twice, or run it after the trusted replacement. Now `choose()` only picks the action. That one action goes through 11.4's `admit()` and is dispatched once. A killed run halts in `admit()` and dispatches nothing, and a deferred call never dispatches the original.
+
+*Note (2026-12-05, PR #56 second review):* the sketch also used to pass the rejected call to the trusted agent (`trusted_agent.propose(st, call)`). In Kutasov et al.'s protocol (section 3.1), the trusted model writes its replacement without seeing the original action, so an attack hidden in the rejected call cannot steer it. Now `propose()` gets only `st.transcript`, the conversation before the current proposal.
 
 What matters is the gate's structure: a small set of critical actions, defined by where effects leave the run. How clever the monitor is matters much less.
 
