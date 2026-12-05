@@ -1,0 +1,109 @@
+{
+ "review": "2026-12-05-pr56-gpt.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-05",
+ "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+ "response": {
+  "schema_version": 1,
+  "summary": "7 accept, 0 modify, 0 reject, 0 defer. All fixes are dated notes; nothing from the emails was removed. Check first: F1 and F5 rest on the reviewer's citation of Kutasov et al. sections 2 and 3.1, because the paper download was denied. F1 also matches the lesson's own words: critical actions were \"always redone\". F5 adds the paper's metric definitions (p_audit/(p_audit+p_attack), normalised usefulness, later detection counts as caught); confirm them against the paper before merging. The defer-on-critical diagram was re-rendered, but the phone-width preview could not run (playwright is not installed).",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "accept",
+    "reason": "The sketch's `and` let a low-scoring critical call through. That contradicts the lesson's own line that critical actions 'were always redone' and the cited protocol (defer if suspicious OR critical). The condition is now `or`, with a dated note that keeps the old condition. The diagram, alt text, caption and glossary entry are aligned. The exercise now says its threshold policy is a toy one. The integrative answer is left as is, since it applies that exercise policy.",
+    "changes": "weeks/week-11-safety-alignment-governance.md; diagrams/src/defer-on-critical.mmd + re-rendered .svg; glossary.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stubs.py: a critical call scoring 3 and a noncritical call scoring 25 both dispatch only the trusted replacement; a noncritical call scoring 0 keeps the original."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "Confirmed: the new block was a second `admit()` that ran the call itself, skipping 11.4's generation, mode and ledger checks. It is now `choose()`, which only returns the one selected action. The caller shown is `action = choose(call, st); admit(action, st); dispatch(action)`. A dated note explains the double-dispatch bug the old version allowed.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (11.6 sketch + note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stubs.py: killed runs log only 'halted' (nothing dispatched); a deferred call dispatches only the T: replacement, never the original; exactly one dispatch per step."
+    }
+   },
+   {
+    "finding_id": "F3",
+    "decision": "accept",
+    "reason": "The Week 2 review loop (week-02 lines ~1077-1087) counts only `submit_ticket` as success and nudges any other end of turn. The capstone finishes with `ticket_draft` or an explicit all-clear. A dated note in 12.2 'Where it lives' says the completion check must change: a validated draft or an all-clear returns success, and an empty end of turn still gets the nudge. It links to the full loop. The note does not invent a format for the all-clear.",
+    "changes": "weeks/week-12-capstone.md (12.2 note)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read week-02-core-mechanics.md 1036-1100: success only on submit_ticket; non-tool_use stops get the 'Not submitted yet' nudge."
+    }
+   },
+   {
+    "finding_id": "F4",
+    "decision": "accept",
+    "reason": "The reused loop returns `refusal` from both the planner and execution paths (week-02 lines 1045, 1073). The Week 2 review and the 6.4 status mix use five statuses. A dated note after the 10 fields keeps field 6's wording and corrects it to the five statuses, linking 2.5 and 6.4.",
+    "changes": "weeks/week-12-capstone.md (12.1 note)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read week-02 lines 974, 1045-1046, 1073-1074 and week-06 line 529 (status mix lists refusal separately)."
+    }
+   },
+   {
+    "finding_id": "F5",
+    "decision": "accept",
+    "reason": "The bullets described safety as 'share of attacks stopped', which is a simplification. A dated note gives the paper's definitions as the reviewer cites them: deployment-level p_audit/(p_audit+p_attack), later detection in the same transcript counts as caught, and usefulness normalised from trusted-only (0) to honest untrusted (1). The exercise metrics are now labelled simplified stand-ins. The glossary says 'roughly'.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (11.6 note + exercise wording); glossary.md (AI control)",
+    "verification": {
+     "method": "none",
+     "outcome": "blocked",
+     "detail": "Downloading arxiv.org/pdf/2511.02997 was denied (no approval surface), so the definitions follow the reviewer's section-2 citation unchecked. The owner should confirm."
+    }
+   },
+   {
+    "finding_id": "F6",
+    "decision": "accept",
+    "reason": "The provenance wording 'this run's own tool calls' would count the archive tools' numbers, which reopens the forged-38 hole from the Week 5 review note. A dated note limits provenance to the matrix's data tools, including the new site_get_config and model_get_backtest. It excludes the archive tools, the extractor and ticket_draft, matching DATA_TOOLS in 9.1.",
+    "changes": "weeks/week-12-capstone.md (12.2 Step 1 note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stubs.py: a 38 returned only by archive_read_doc fails provenance under the data-tools-only set."
+    }
+   },
+   {
+    "finding_id": "F7",
+    "decision": "accept",
+    "reason": "Reproduced: the mean audit cuts are 26.34 (naive) and 24.36 (adaptive), not 27–30. The naive-to-adaptive falls are 50, 40, 52 and 50 points, so the range is 40–52. A dated note gives the seed convention (random.Random(seed), seeds 0–1,999) and says the table reproduces to within 0.01.",
+    "changes": "weeks/week-11-safety-alignment-governance.md (11.6 worked-answer note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/sim.py over 2,000 seeds: cuts 26.34 and 24.36; safety at defer-20 is 0.80 naive vs 0.27 adaptive; other cells within 0.01 of the table."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 33 passed. tools/check_links.py .: bad 0. The diagram re-rendered OK. The phone-width preview could not run because playwright is not installed."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "cd … — 6 commands (&&)"
+  },
+  {
+   "tool": "Bash",
+   "command": "awk … — 7 commands (;); pipe"
+  },
+  {
+   "tool": "Bash",
+   "command": "cat … — 1 command; redirect; heredoc (+3 more lines)"
+  }
+ ]
+}
