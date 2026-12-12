@@ -1,0 +1,50 @@
+{
+ "review": "2026-12-12-pr59-gpt-2.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-12",
+ "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+ "response": {
+  "schema_version": 1,
+  "summary": "2 accepted/modified: F1 modify, F2 accept. Tests: 33 passed, link checker bad 0. Look at F1 first. The text never said how an all-clear gets into the sink. I routed it through the existing ninth tool: a `ticket_draft` with root cause `none_found`, which the executor records as the all-clear entry rather than a ticket to file. This matches \"files none_found\" (12.2, 12.5) and keeps the tool count at nine. Check that this is the mechanism you meant. Two shell commands (a sed edit and a changelog append by redirection) were denied. I made the same changes with the Edit tool instead.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "modify",
+    "reason": "Right: no path set st.all_clear, so a quiet site ended on budget. The reviewer offered two fixes. I took the tool route rather than a text signal, because graders read the sink and never the final text (12.4 decision 2), and the nine tools include no all-clear tool. Now the nudge asks for `ticket_draft` with root cause `none_found`. execute() writes that as the all-clear sink entry and sets st.all_clear. A dated note explains this, and the diagram node and alt text are updated.",
+    "changes": "weeks/week-12-capstone.md (nudge, dated note, alt text); diagrams/src/prototype-loop.mmd; diagrams/prototype-loop.svg (re-rendered); CHANGELOG.md",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/run.py runs the sketch with stubs: a none_found ticket_draft gave success in 1 call, sink=[all_clear], no ticket. A resume gave success with no new call."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "Right: the it2 ledger entry has the same change and CAP-1/2 prediction as the 12.5 record, whose overall CI [−0.02, +0.20] includes zero, yet it said 'Shipped.' I added a dated note under the ledger. It says it2 is held under the pre-fixed gate, links to 12.5, and notes that CAP-1/2 alone don't meet that gate. The original line is kept as the record.",
+    "changes": "weeks/week-12-capstone.md (dated note after the ledger); CHANGELOG.md",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read the 12.5 iteration record and its PR #59 note (hold), then the ledger it2 line; the new note's anchor resolves (link checker bad 0)."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 33 passed (includes the link checker, bad 0, and the contents check)."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "sed … — 4 commands (&&); pipe; redirect"
+  },
+  {
+   "tool": "Bash",
+   "command": "printf … — 3 commands (&&); pipe; redirect"
+  }
+ ]
+}
