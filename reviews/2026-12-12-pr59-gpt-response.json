@@ -1,0 +1,171 @@
+{
+ "review": "2026-12-12-pr59-gpt.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-12",
+ "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+ "response": {
+  "schema_version": 1,
+  "summary": "13 findings: 11 accepted, 2 modified (F1, F11), none rejected or deferred. Tests: 33 passed, link checker bad 0.\n\nWhat to check first:\n- The rewritten loop sketch in 12.4 (F1–F3). I tested it against stubs in /tmp.\n- The 12.6 results note (F9, F12). It changes the verdict to hold and reads weather as 0.55.\n- The 12.5 notes on the archive lucky pass and the ledger verdict (F4, F7).\n\nI could not run the phone-width diagram preview because playwright is not installed. Both diagrams re-rendered without errors.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "modify",
+    "reason": "The finding is correct: the no-tool branch skipped the turn count. Now every model call counts as a turn, as `for turn in range(12)` does in the Week 2 review. That keeps Week 2's repeated nudge, now limited by the turn budget. I did not add a separate nudge-once-then-stop rule for text-only replies, because the course never set one. Dated note added; the diagram and its alt text say each call counts.",
+    "changes": "weeks/week-12-capstone.md (12.4 sketch + note + alt text); diagrams/src/prototype-loop.mmd; diagrams/prototype-loop.svg",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Stub run of the new sketch (/tmp/check/run.py): text-only replies stop as budget after exactly 1 model call with max_turns=1 and 12 calls with max_turns=12."
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "Correct, and it matches 3.5's corrected worked answer. The calls are now saved as st.pending before execute(), and a resume runs them with no new model call. The note keeps the requirement that ticket_draft be idempotent on tool_use_id or written in one transaction with its done record. Testing showed a crash after the last save on the final turn ended as budget, so the success and stuck checks moved to the top of the loop.",
+    "changes": "weeks/week-12-capstone.md (12.4 sketch + note); prototype-loop diagram ('Save the calls, then execute()')",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Stub test crashed before the pending save, before the write, after the write, and after the save, with max_turns 1 and 3. Every case ended as success with exactly one draft in the sink."
+    }
+   },
+   {
+    "finding_id": "F3",
+    "decision": "accept",
+    "reason": "Correct. I restored the Week 2 review's branches before the response is appended. On max_tokens the cap doubles and the call is retried, and the truncated reply is never kept or run. model_context_window_exceeded returns budget, pause_turn is sent back as-is, and RunFailed returns error.",
+    "changes": "weeks/week-12-capstone.md (12.4 sketch + note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Stubs: max_tokens and context-exceeded replies with a ticket_draft ended as budget, sink empty. RunFailed gave error; truncation then retry gave success; refusal gave refusal."
+    }
+   },
+   {
+    "finding_id": "F4",
+    "decision": "accept",
+    "reason": "The 12.2 note (PR56-F6) says an archive-only number fails provenance. I added dated notes after the lucky-pass example and after CURT-3 answer (d): this case means a guard or grader bug. A true lucky pass uses a data tool that is not the cause's own. The email text is kept, and the glossary entry got the same note.",
+    "changes": "weeks/week-12-capstone.md (12.5 example + answer d notes); glossary.md (Lucky pass)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read the 12.2 note at line 180 against the new notes in 12.5 and the glossary; they now agree."
+    }
+   },
+   {
+    "finding_id": "F5",
+    "decision": "accept",
+    "reason": "The 10.2 note (PR #43) uses the 2.7 + 0 * mae_3d counterexample and requires a harness-owned approved operation. I added a nested dated note under PIPE-2's answer. It names the approved timestamp difference, recomputed by the guard from the cited typed fields. Any other formula or an embedded constant fails.",
+    "changes": "weeks/week-12-capstone.md (12.5 worked answer a)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read week-10 line 266 alongside the new note; the requirements match."
+    }
+   },
+   {
+    "finding_id": "F6",
+    "decision": "accept",
+    "reason": "12.5 keeps held-out sealed until a candidate is frozen, but the 12.4 smoke test ran on every task. I added a note: the smoke test runs on dev tasks only. Suite validation runs the reference, null and shotgun agents, not the prototype, so it may still cover every task. The note also applies to the exercise's step 1.",
+    "changes": "weeks/week-12-capstone.md (12.4 run order note)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read the 12.4 run order and exercise against 12.5 step 5 ('Held-out stays sealed')."
+    }
+   },
+   {
+    "finding_id": "F7",
+    "decision": "accept",
+    "reason": "6.5's capability gate needs the CI of the overall paired difference above zero, and [−0.02, +0.20] includes zero. I added a note under the ledger record: the verdict is hold. A stratum gate would have to be written into ship.yaml before the run, with the overall regression and guard gates kept.",
+    "changes": "weeks/week-12-capstone.md (12.5 iteration-log note)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Checked week-06 line 651 (the capability gate) against the ledger line."
+    }
+   },
+   {
+    "finding_id": "F8",
+    "decision": "accept",
+    "reason": "Checked: SE = 0.36/√22 ≈ 0.077, and 2.8 × SE ≈ 21 points only against a fixed baseline. Between two noisy runs the SE of the difference is √2 × 0.077 ≈ 0.109, giving about 30 points (6.5 defines MDE by the SE of the difference). The paired figure must come from a measured A/A run. Notes added to the 12.3 example, the worked answer and the recap.",
+    "changes": "weeks/week-12-capstone.md (12.3 example, 12.3 answer, review recap)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stats.py: SE 0.0768, fixed-baseline MDE 0.215, unpaired-difference MDE 0.304."
+    }
+   },
+   {
+    "finding_id": "F9",
+    "decision": "accept",
+    "reason": "Added a note to the 12.6 results:\n- Keep every predefined stratum in the ship metric, and report thin strata as a limit on what shipping claims; narrowing scope needs a new evaluation.\n- Pipeline, weather and meter (n=2) need the 'insufficient n' label.\n- Verdict: hold (scored strata average ≈ 0.64 < 0.7).\n- p90 turns is missing. I invented no value for it.",
+    "changes": "weeks/week-12-capstone.md (12.6 results note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stats.py: the four scored strata average 0.6375 with weather read as 0.55, under the 0.7 bar in ship.yaml."
+    }
+   },
+   {
+    "finding_id": "F10",
+    "decision": "accept",
+    "reason": "12.3 limits the null agent's zero to should-file tasks. The diamond now reads 'null fails should-file, shotgun fails all', and the alt text matches. Re-rendered with tools/render_diagrams.py.",
+    "changes": "diagrams/src/eval-suite-design.mmd; diagrams/eval-suite-design.svg; weeks/week-12-capstone.md (alt text)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "render_diagrams.py printed 'ok' for eval-suite-design. The phone-width preview could not run because playwright is not installed."
+    }
+   },
+   {
+    "finding_id": "F11",
+    "decision": "modify",
+    "reason": "Confirmed: the example totals 32, the worked answer 33, and the 12.6 held-out table 14 tasks. I did not rewrite the counts (the emails are the record). I marked them as separate illustrative versions: the week uses the 32-task suite (22 dev), and the 12.6 table has its own split. Notes in 12.3 and 12.6.",
+    "changes": "weeks/week-12-capstone.md (12.3 answer note; 12.6 results note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stats.py counts 14 tasks in the 12.6 table; summed 24+3+1+4=32 and 24+3+4+2=33 by hand."
+    }
+   },
+   {
+    "finding_id": "F12",
+    "decision": "accept",
+    "reason": "Enumeration confirms that two-task averages over 5 trials can be 0.55 or 0.70 but never 0.60. The note reads weather as 0.55 (tasks at 5/5 and 3/5). I checked the other rows against the same estimator: pipeline 0.70, meter 0.50, curtailment 0.80 and should-not-file 0.80 are all reachable.",
+    "changes": "weeks/week-12-capstone.md (12.6 results note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "/tmp/check/stats.py lists the reachable two-task means: 0, .05, .1, .2, .25, .4, .5, .55, .7, 1."
+    }
+   },
+   {
+    "finding_id": "F13",
+    "decision": "accept",
+    "reason": "Searching the repo finds no copy of the twelve principles, so I could not link them. I added a note: they live in the course's Knowledge Base.md, which is outside these notes, so readers should pick principles from the week reviews, such as the Recap.",
+    "changes": "weeks/week-12-capstone.md (integrative exercise note)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Searched all .md files for 'Start here' and 'Knowledge Base'; the only hits are in week-03 and week-12, and none gives the principles."
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 33 passed. tools/check_links.py: bad 0. The phone-width diagram preview could not run (playwright is not installed)."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "cd … — 2 commands (&&); heredoc (+16 more lines)"
+  },
+  {
+   "tool": "Bash",
+   "command": "cat … — 1 command; redirect; heredoc (+3 more lines)"
+  }
+ ]
+}
