@@ -1,0 +1,14 @@
+flowchart TD
+    B{"Turns left?"} -->|"yes"| C["Call the model"]
+    B -->|"no"| BU["End: budget"]
+    C --> Q{"Refusal?"}
+    Q -->|"yes"| RF["End: refusal"]
+    Q -->|"no"| U{"Any tool calls?"}
+    U -->|"no"| N["Nudge: call ticket_draft<br>or report none_found"]
+    N --> B
+    U -->|"yes"| E["execute() each call:<br>schema, done set,<br>provenance guard, env"]
+    E --> D{"Ticket or all-clear<br>in the sink?"}
+    D -->|"yes"| S["End: success"]
+    D -->|"no"| ST{"Stuck?"}
+    ST -->|"yes"| X["End: stuck"]
+    ST -->|"no"| B

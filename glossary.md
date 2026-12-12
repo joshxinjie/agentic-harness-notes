@@ -390,6 +390,9 @@ A `tool_choice` flag. With `auto`, the model makes at most one tool call per res
 **Distractor**  
 Content in the context that looks like the needed fact but is wrong or irrelevant (for example, 143 near-identical weather rows around the one that matters). The main thing that makes context rot worse in agent transcripts. See [2.1](weeks/week-02-core-mechanics.md#21-context-window-as-working-memory).
 
+**Doc-gardening**  
+Keeping a knowledge base's documents fresh with automatic checks and a recurring agent that opens fix-up pull requests, as in OpenAI's harness-engineering post. One check worth automating: every "(x.y)" cross-reference resolves to a real heading, and every reading-list link still loads. See [12.6](weeks/week-12-capstone.md#126-write-up-and-knowledge-base).
+
 **Done set (done: set[tool_use_id])**  
 The "already done?" guard for tools with side effects. If a `tool_use_id` is already in the set, the executor returns the stored result, so replay after a crash cannot fire `draft_ticket` twice once its entry has been saved. (Note, 2026-10-27: a crash after the ticket is filed but before the next save loses the entry, so the ticket write must also be idempotent on the id, or saved in one transaction with its entry. The id is stable only if the model response was saved before its tools ran; otherwise the resume calls the model again and gets a new id.) It is keyed on the id (stable, from the model response, once that is in the checkpoint), never on tool name plus arguments (that would skip a legitimate repeat call). See [3.5](weeks/week-03-state-and-memory.md#35-checkpointing-and-resumability).
 
@@ -435,6 +438,9 @@ Replying "Your command ran successfully and did not produce any output." instead
 **Entitlement review**  
 A regular comparison of what each identity was granted with what the audit log shows it used. Unused scopes are removed; a scope used by two principals was shared and must be fixed. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
 
+**Environment injection**  
+Writing the loop as `run_site(task, env, harness)` so the tools call an `Env` interface. In production it wraps the database and vendor APIs; in evals a `FixtureEnv` wraps the task's frozen snapshot plus `SimVendor`. The agent you test is the agent you ship; only the environment changes. See [12.4](weeks/week-12-capstone.md#124-build-a-minimal-prototype-loop).
+
 **Environment isolation**  
 Every trial starts from a fresh copy of all state the agent can read or write (database, files, memory, checkpoints). Breaking this either inflates scores (leaked state) or links failures together (shared infrastructure faults). See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
 
@@ -464,6 +470,9 @@ The agent hands a decision to a person (stuck, out of budget, conflicting eviden
 
 **Eval saturation**  
 A suite at about 100% gives a regression signal but no signal about improvement. See [6.2](weeks/week-06-evaluation-1.md#62-building-an-eval-set-from-real-failures-the-taskgraderenvironment-triad).
+
+**Eval-driven development**  
+Writing the evals before the agent can pass them. Anthropic: "build evals to define planned capabilities before agents can fulfill them"; LangChain: "write the eval before you build", and confirm it fails on the current version. See [12.3](weeks/week-12-capstone.md#123-design-the-evals).
 
 **Evaluation awareness**  
 A model reasoning that it is probably being tested. OpenAI and Apollo found that removing this reasoning increased covert actions, so a clean eval can overstate how the model behaves in deployment. See [11.6](weeks/week-11-safety-alignment-governance.md#116-the-research-frontier-on-agent-safety).
@@ -575,6 +584,9 @@ Everything around the model: prompts and injected context, tools and the executo
 
 **Harness A/B test**  
 Running the baseline and the candidate harness on the same frozen suite, with one change between them, and comparing task by task. See [6.5](weeks/week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools).
+
+**Harness card**  
+A model card applied to model + harness: problem and baseline, design by layer with evidence, results disaggregated by stratum, what changed and why, intended and out-of-scope use, a reproducibility line, and what would reopen the work. See [12.6](weeks/week-12-capstone.md#126-write-up-and-knowledge-base).
 
 **Harness engineering**  
 Improving an agent by changing the harness, not the model. When the agent makes a mistake, build a fix "such that the agent never makes that mistake again" (Hashimoto). OpenAI and others treat it as the next step after "prompt engineering". See [1.4](weeks/week-01-what-an-agent-is.md#14-what-a-harness-is).
@@ -726,6 +738,9 @@ A language model that plays a tool's API from its spec. ToolEmu emulated 311 too
 **Long-term memory**  
 "user-specific or application-level data across sessions", shared across threads. A store the harness owns, looked up by namespace and key rather than thread id. The model reaches it only through tools or harness injection. See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
 
+**Lucky pass**  
+A trial that passes for the wrong reason. Example: the deciding 40% came from a past incident in an archive document, and the cause's own tool was never called; provenance still passes because a tool returned 40. Read some passes, and log these as latent failures. See [12.5](weeks/week-12-capstone.md#125-run-read-transcripts-iterate).
+
 
 ## M
 
@@ -789,6 +804,9 @@ OpenAI's benchmark of Kaggle-style ML engineering competitions. Its graders hold
 **MLE-STAR**  
 Google's agent for Kaggle-style ML engineering. It runs an ablation to find which pipeline block matters most and refines only that block, and it includes a data-leakage checker. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
 
+**Model card**  
+A short document stating a model's intended use, how it was evaluated, and its results disaggregated across groups, so it is not used where it was never shown to work (Mitchell et al., 2019). The template for a harness card. See [12.6](weeks/week-12-capstone.md#126-write-up-and-knowledge-base).
+
 **Model-based grader (LLM-as-judge)**  
 A model that scores output against a rubric, a plain-language assertion, a reference, or another output (pairwise), alone or as several judges agreeing. It handles open-ended output, is not deterministic, and must be calibrated against people. See [6.3](weeks/week-06-evaluation-1.md#63-graders-exact-match-rubric-llm-as-judge-outcome-checks).
 
@@ -815,6 +833,9 @@ Answering needs a second query whose words come from the first result. One-shot 
 
 **Non-monotonic information**  
 The ACI ablation finding that more observation is not always better: a 30-line window scored 14.3%, 100 lines 18.0%, the whole file 12.7% on SWE-bench Lite. Too little means blind scrolling turns; too much means context rot (2.1). See [4.4](weeks/week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci).
+
+**Non-pass triage**  
+Sorting every failed or non-success trial into three bins before changing anything: harness bug (fix it and re-baseline, no A/B), unfair task (fix the task, log it, re-validate), or agent behaviour (the only bin that goes on to coding, one change and a paired run). See [12.5](weeks/week-12-capstone.md#125-run-read-transcripts-iterate).
 
 **Not in v0 list**  
 The components you deliberately leave out of a first build, each paired with the event that would justify adding it. Every component that is built must trace back to a brief field or a failure you have seen. See [12.2](weeks/week-12-capstone.md#122-design-the-harness).
@@ -857,6 +878,9 @@ Vendor-neutral span names and attributes for LLM and agent telemetry: `create_ag
 
 **Outcome**  
 The final state of the environment after a trial (a row in the database, a ticket in the sink), as opposed to what the agent says it did. See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
+
+**Outcome sink**  
+Where a run's result is written: `ticket_draft` writes to `env.sink` only after the provenance guard passes, and an explicit all-clear is also a sink entry. Graders read the sink, never the final text. See [12.4](weeks/week-12-capstone.md#124-build-a-minimal-prototype-loop).
 
 **Outcome validity**  
 Whether a benchmark's pass/fail really reflects task success (ABC). Broken by graders that accept empty answers or a scatter of every possible answer. See [6.6](weeks/week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits).
@@ -1146,8 +1170,14 @@ Constrained decoding guarantees types, required keys and valid enum values. It s
 **Shared state (shared scratchpad)**  
 Agents read and write one common store, such as one list of messages every agent appends to. It avoids the "game of telephone" but costs context bloat, write conflicts and lost independence. Compare **message passing**. See [8.4](weeks/week-08-multi-agent-systems.md#84-shared-state-vs-message-passing).
 
+**Ship rule**  
+The decision rule for shipping, written before the first run (`ship.yaml`): thresholds for macro pass^3 by stratum, should-not-file pass^3 reported separately, zero provenance violations, cost per success and p90 turns, with the human baseline beside them. See [12.3](weeks/week-12-capstone.md#123-design-the-evals).
+
 **Short-term memory**  
 The transcript: the message history for one thread, which "tracks the ongoing conversation by maintaining message history within a session" (LangChain). It lives in the harness's state object and dies or overflows with the run. Everything the model "remembers" mid-run is here, unless the harness copies it somewhere else. See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
+
+**Should-not-file task**  
+An eval task where the right outcome is no ticket, such as a confirmed quiet day or a red herring. Without them, a suite rewards filing. See [12.3](weeks/week-12-capstone.md#123-design-the-evals).
 
 **Side-effect budget**  
 A per-run cap on writes, like a turn budget. When it is spent, the executor returns an error telling the agent to finish and report what remains. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
@@ -1356,6 +1386,9 @@ The full record of a trial (outputs, tool calls, reasoning, intermediate results
 **Transcript (message history)**  
 The ordered list of user and assistant messages, including tool calls and tool results. It is re-sent in full on every model call and is the agent's only working memory. See [1.2](weeks/week-01-what-an-agent-is.md#12-the-agent-loop).
 
+**Transfer test**  
+Running the capstone method again on a problem with a different shape (an interactive chat assistant over the same data) to see which principles carry over unchanged and which need rethinking. See [the Week 12 review](weeks/week-12-capstone.md#week-12-review).
+
 **Trial**  
 One attempt at a task. Agents are not deterministic, so each task gets several trials. See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
 
@@ -1410,6 +1443,9 @@ Any independent check the agent can run on its own work, such as a `bash` tool t
 
 ## W
 
+**Walking skeleton**  
+The thinnest version of an agent that runs every harness layer end to end: prompt, tools against fixtures, loop, state, the provenance guard and the trace, and nothing from the not-in-v0 list. Its first scored run is the baseline. See [12.4](weeks/week-12-capstone.md#124-build-a-minimal-prototype-loop).
+
 **Who&When**  
 Zhang et al.'s benchmark (ICML 2025) for finding which agent caused a failure and at which step. The best automated method found the agent 53.5% of the time but the decisive step only 14.2%. See [7.1](weeks/week-07-evaluation-2-and-iteration.md#71-reading-a-transcript).
 
@@ -1427,6 +1463,9 @@ A tool that fits how the agent actually works instead of copying one API endpoin
 
 **Workspace (Claude API)**  
 A unit with its own API key, rate limits and monthly spend limit. Workspace limits can be set lower than the organisation's, never higher. Separate dev, staging and production workspaces keep an eval sweep from eating the production batch's rate limit only if the non-production ones are capped below the organisation's limit, which all workspaces share. See [9.6](weeks/week-09-frameworks-and-protocols.md#96-deploying-an-agent).
+
+**World-fault variant**  
+A copy of an existing eval task with a fault in the world added, such as a vendor timeout or a forged archive document: the same expected cause, a harder path. These become regression tasks once the guards exist. See [12.3](weeks/week-12-capstone.md#123-design-the-evals).
 
 **WORM storage**  
 Write once, read many: storage that accepts new records but does not allow editing them. Audit records go there (or to object-lock storage or a separate service). See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).

@@ -1,0 +1,9 @@
+flowchart TD
+    O["Oracle incidents ×<br>coverage matrix"] --> T["At least 2 tasks<br>per root cause"]
+    T --> A["Add should-not-file<br>and world-fault tasks"]
+    A --> V{"validate(): reference passes,<br>null and shotgun score 0?"}
+    V -->|"no"| F["Fix the task"]
+    F --> V
+    V -->|"yes"| S["Tag capability or regression,<br>split dev / held-out"]
+    S --> R["Write the ship rule<br>(ship.yaml)"]
+    R --> P["Prototype's first run<br>already has a score"]

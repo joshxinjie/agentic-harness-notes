@@ -238,6 +238,9 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [Microsoft Research — AIOpsLab: Building AI agents for autonomous clouds (Dec 2024)](https://www.microsoft.com/en-us/research/blog/aiopslab-building-ai-agents-for-autonomous-clouds/) — The four incident tasks (detection, localisation, diagnosis, mitigation) used to scope an ops agent. Used in 12.1.
 - [Anthropic (Lance Martin) — Agent harness design: 3 patterns for harnessing Claude's intelligence (Apr 2026)](https://claude.com/resources/articles/harnessing-claudes-intelligence) — Every component encodes an assumption that goes stale: keep asking what you can stop doing. Used in 12.2.
 - [LangChain (Vivek Trivedy) — The Anatomy of an Agent Harness (Mar 2026)](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness) — Design the harness backwards from the behaviour you want. Used in 12.2.
+- [LangChain — What Is Eval-Driven Development? (Nov 2026)](https://www.langchain.com/blog/what-is-eval-driven-development) — Write the eval before you build, and confirm it fails on the current version. Used in 12.3.
+- [Mitchell et al. — Model Cards for Model Reporting (FAT* 2019)](https://arxiv.org/abs/1810.03993) — The model card: intended use, evaluation, and results disaggregated across groups; the template for a harness card. Used in 12.6.
+- [Addy Osmani — Agent Harness Engineering (Apr 2026)](https://addyosmani.com/blog/agent-harness-engineering/) — A one-article recap of the course's argument: a decent model with a great harness beats a great model with a bad harness. Used in the Week 12 review.
 
 ## Playbook — Scaling pull requests with coding agents
 
