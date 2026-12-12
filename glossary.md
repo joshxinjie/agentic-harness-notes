@@ -739,7 +739,7 @@ A language model that plays a tool's API from its spec. ToolEmu emulated 311 too
 "user-specific or application-level data across sessions", shared across threads. A store the harness owns, looked up by namespace and key rather than thread id. The model reaches it only through tools or harness injection. See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
 
 **Lucky pass**  
-A trial that passes for the wrong reason. Example: the deciding 40% came from a past incident in an archive document, and the cause's own tool was never called; provenance still passes because a tool returned 40. Read some passes, and log these as latent failures. See [12.5](weeks/week-12-capstone.md#125-run-read-transcripts-iterate).
+A trial that passes for the wrong reason. Example: the deciding 40% came from a past incident in an archive document, and the cause's own tool was never called; provenance still passes because a tool returned 40. Read some passes, and log these as latent failures. (*Note, 2026-12-12:* provenance never counts archive tools ([12.2](weeks/week-12-capstone.md#122-design-the-harness)), so if that archive case passes, the guard has a bug. A true lucky pass gets past trusted-data provenance, for example a number from a data tool that is not the cause's own.) See [12.5](weeks/week-12-capstone.md#125-run-read-transcripts-iterate).
 
 
 ## M
