@@ -4,7 +4,7 @@ flowchart TD
     C --> Q{"Refusal?"}
     Q -->|"yes"| RF["End: refusal"]
     Q -->|"no"| U{"Any tool calls?"}
-    U -->|"no"| N["Nudge: call ticket_draft<br>or report none_found"]
+    U -->|"no"| N["Nudge: call ticket_draft<br>(none_found = all-clear)"]
     N --> B
     U -->|"yes"| E["Save the calls, then<br>execute() each: schema,<br>done set, provenance, env"]
     E --> D{"Ticket or all-clear<br>in the sink?"}

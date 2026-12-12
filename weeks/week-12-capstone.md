@@ -501,8 +501,8 @@ def run_site(task, env, h):
                 st.save(); continue
             st.pending = tool_uses(resp)
             if not st.pending:
-                st.messages.append(user("Not done: call "
-                    "ticket_draft, or report none_found."))
+                st.messages.append(user("Not done: call ticket_draft "
+                    "(root cause none_found for an all-clear)."))
                 st.save(); continue
             st.save()                               # calls saved before any effect
         results = [execute(b, env, st) for b in st.pending]
@@ -518,9 +518,11 @@ def run_site(task, env, h):
 
 The success and stuck checks moved to the top of the loop, so a run resumed after its last save still ends as `success`.
 
+*Note (2026-12-12, PR #59 review):* the nudge used to say "report none_found", but nothing recorded a reply in plain text, so a quiet site could only end on `budget`. The all-clear goes through the ninth tool: a `ticket_draft` with root cause `none_found`. `execute()` writes it to the sink as the all-clear entry and sets `st.all_clear`; it is not a ticket to file. A "none_found" in plain text still gets the nudge, because graders read the sink and never the final text. On resume it behaves like any saved call: idempotent on `tool_use_id`.
+
 `execute()` runs these steps in order: look the tool up in the registry, check the schema, check the done set, run the provenance guard, call the environment, and render the result. A `ToolError` becomes `is_error` text. Everything together is about 80 lines.
 
-![The prototype loop: while turns are left, call the model, and every call counts as a turn; a refusal ends with status refusal; a reply with no tool calls gets a nudge to call ticket_draft or report none_found; otherwise the calls are saved, then execute() runs each one through the schema, done-set and provenance checks and the environment; a ticket or all-clear in the sink ends with success; a stuck run ends with stuck; running out of turns ends with budget.](../diagrams/prototype-loop.svg)
+![The prototype loop: while turns are left, call the model, and every call counts as a turn; a refusal ends with status refusal; a reply with no tool calls gets a nudge to call ticket_draft, with root cause none_found for an all-clear; otherwise the calls are saved, then execute() runs each one through the schema, done-set and provenance checks and the environment; a ticket or all-clear in the sink ends with success; a stuck run ends with stuck; running out of turns ends with budget.](../diagrams/prototype-loop.svg)
 
 *Figure: every way out of the loop is a named status, and success is read from the sink.*
 
@@ -847,6 +849,8 @@ The table also lists 14 held-out tasks, more than the 10 held-out in the 32-task
 - *it2:* put `site_get_config` before the backtest and add a sibling clause. Predicted CAP-1/2 at least 4/5; observed 5/5 and 4/5, everything else flat. Shipped.
 - *it3:* moved the meter threshold check into code. Predicted QUIET-2 at least 4/5; observed 5/5. Shipped.
 - *it4:* added a prompt line, "retry once after a vendor timeout". Got 3/5, and stuck runs just became budget runs. Blocked, then replaced by an executor retry plus UNKNOWN text (it5).
+
+*Note (2026-12-12, PR #59 review):* it2 is the same change as the iteration record in [12.5](#125-run-read-transcripts-iterate), where the overall dev CI [−0.02, +0.20] includes zero. By the gate fixed in advance it is **held**, not shipped. The CAP-1/2 results alone do not meet that gate.
 
 **Known failure modes:**
 
