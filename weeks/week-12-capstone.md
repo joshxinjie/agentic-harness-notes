@@ -326,7 +326,7 @@ Grade what lands in the ticket sink, not the path the agent took.
 - p90 turns;
 - and the on-call baseline beside them.
 
-![Designing the evals before the loop: tasks come from the oracle crossed with the coverage matrix, at least two per root cause; should-not-file and world-fault tasks are added; validate() checks that the reference passes and the null and shotgun agents score 0, sending failing tasks back to be fixed; tasks are then tagged capability or regression and split dev or held-out; the ship rule is written; and the prototype's first run already has a score.](../diagrams/eval-suite-design.svg)
+![Designing the evals before the loop: tasks come from the oracle crossed with the coverage matrix, at least two per root cause; should-not-file and world-fault tasks are added; validate() checks that the reference passes, the null agent fails every should-file task and the shotgun agent fails every task, sending failing tasks back to be fixed; tasks are then tagged capability or regression and split dev or held-out; the ship rule is written; and the prototype's first run already has a score.](../diagrams/eval-suite-design.svg)
 
 *Figure: the suite is checked before any agent runs; a task that fails validation is fixed, not scored.*
 
@@ -368,6 +368,8 @@ Before any agent runs, `validate()` checks the suite itself:
 
 Then check the statistics. The per-task pass^3 has a standard deviation of about 0.36. With 22 dev tasks, that gives a standard error of about 0.08, so you can see a move of about 20 points unpaired, and less when paired ([6.5](week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools)). More tasks shrink the confidence interval more than more trials do.
 
+*Note (2026-12-12, PR #59 review):* about 20 points (2.8 × 0.077 ≈ 0.21) holds only against a baseline known exactly. Comparing two noisy runs of 22 tasks, 6.5's MDE uses the SE of the *difference*: √2 × 0.077 ≈ 0.109, so 2.8 × SE ≈ 30 points unpaired. The paired MDE has no number until you measure it from an A/A run, and the SE should be the one for the statistic you ship on (here a macro average over strata, not over tasks).
+
 ### Where it lives in the harness
 
 Layer 6 (feedback and evals), fed by layer 0 (the brief). One subtle rule: the grader recomputes provenance itself rather than importing the layer 5 guard (guardrails and permissions). A bug shared by both would pass both; as the [Week 6 review](week-06-evaluation-1.md#week-6-review) put it, shared bugs cancel out.
@@ -401,6 +403,8 @@ Then answer two questions. Your oracle has one `model_drift` incident: do you sy
 
 Split into dev and held-out, stratified by cause. A new agent's tasks are almost all capability tasks. The world-fault copies become regression tasks once the guards exist.
 
+*Note (2026-12-12, PR #59 review):* this suite is not the one in the example. The example adds one synthetic `model_drift` task (24 + 3 + 1 + 4 = 32, dev 22 and held-out 10); this answer adds two (24 + 3 + 4 + 2 = 33). Treat them as two illustrative versions. The rest of the week uses the 32-task suite and its 22 dev tasks; the held-out table in [12.6](#126-write-up-and-knowledge-base) is a separate illustration (see the note there).
+
 **`validate()` usually finds task bugs, not agent bugs.** For example:
 
 - A quiet-day task whose empty sink "fails", because `should_file` was never flipped.
@@ -420,6 +424,8 @@ Fix all of these before any agent runs. If the shotgun agent passes anything, a 
 **`model_drift`: keep it in the list of causes.** The tool exists, and without the label the agent files `none_found` when drift is real. Don't rely on synthetic tasks alone, because then you are grading your own generator. Keep the one real incident in held-out, add two synthetic dev tasks (inject a 30-day skill drop into a backtest fixture), and report the stratum as "n=1 real".
 
 **MDE.** With 22 dev tasks and a standard deviation of about 0.36, the standard error is about 0.077. So the MDE is about 2.8 × SE ≈ 21 points unpaired, and about 10–12 points when paired against an A/A run (the baseline against itself).
+
+*Note (2026-12-12, PR #59 review):* 0.077 is the SE of one score, so 21 points is the MDE only against a fixed, known baseline. Two noisy runs need the SE of the difference, √2 × 0.077 ≈ 0.109, which gives about 30 points unpaired ([6.5](week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools)). The 10–12 points paired is a guess until an A/A run measures it; use that run's paired SE, for the stratum macro average you ship on.
 
 Common slips: a frequency-weighted macro average, where curtailment dominates, and peeking at held-out while you tune.
 
@@ -470,29 +476,51 @@ Three decisions make the prototype measurable rather than a demo.
 ```python
 def run_site(task, env, h):
     st = State.load_or_new(task.run_id, h.hash)
-    while st.turn < h.max_turns:
-        resp = call_model(h.build_request(st.messages))
-        st.messages.append(assistant(resp.content))
-        trace(env, "llm_call", st, resp)
-        if resp.stop_reason == "refusal":
-            return st.end("refusal")
-        calls = tool_uses(resp)
-        if not calls:
-            st.messages.append(user("Not done: call "
-                "ticket_draft, or report none_found."))
-            continue
-        results = [execute(b, env, st) for b in calls]
-        st.messages.append(user(results))
-        st.turn += 1; st.save()
-        if st.ticket or st.all_clear:
+    cap = h.max_out
+    while True:
+        if st.ticket or st.all_clear:               # also true on resume after a crash
             return st.end("success")
         if stuck(st): return st.end("stuck")
-    return st.end("budget")
+        if not st.pending:                          # nothing saved to resume
+            if st.turn >= h.max_turns:
+                return st.end("budget")
+            st.turn += 1                            # every model call counts
+            try:
+                resp = call_model(h.build_request(st.messages), max_tokens=cap)
+            except RunFailed:                       # retries ran out
+                return st.end("error")
+            trace(env, "llm_call", st, resp)
+            if resp.stop_reason == "max_tokens":    # truncated: never keep or run it
+                cap *= 2; st.save(); continue
+            if resp.stop_reason == "model_context_window_exceeded":
+                return st.end("budget")
+            st.messages.append(assistant(resp.content))
+            if resp.stop_reason == "refusal":
+                return st.end("refusal")
+            if resp.stop_reason == "pause_turn":    # send it back as-is
+                st.save(); continue
+            st.pending = tool_uses(resp)
+            if not st.pending:
+                st.messages.append(user("Not done: call "
+                    "ticket_draft, or report none_found."))
+                st.save(); continue
+            st.save()                               # calls saved before any effect
+        results = [execute(b, env, st) for b in st.pending]
+        st.messages.append(user(results))
+        st.pending = []; st.save()
 ```
+
+*Note (2026-12-12, PR #59 review):* the sketch as first written had three faults, now fixed above.
+
+- It counted a turn only after tools ran. A reply with no tool calls skipped both the count and the stuck check, so a model that kept replying in text never stopped. Now every model call counts, so the nudge repeats at most until the turn budget, as in the [Week 2 review](week-02-core-mechanics.md#week-2-review).
+- It saved only after `execute()`. A crash after `ticket_draft` wrote lost the response and its `tool_use_id`, so the resume called the model again and could write a second draft. Now the calls are saved as `st.pending` before they run, and a resume runs them without a new model call ([3.5](week-03-state-and-memory.md#35-checkpointing-and-resumability)). `ticket_draft` must still be idempotent on `tool_use_id`, or written in one transaction with its done record.
+- It kept and ran a truncated reply, and let exhausted retries escape. The stop-reason branches from the Week 2 review are back: a truncation is never kept or run, `pause_turn` goes back as-is, and `RunFailed` ends as `error`.
+
+The success and stuck checks moved to the top of the loop, so a run resumed after its last save still ends as `success`.
 
 `execute()` runs these steps in order: look the tool up in the registry, check the schema, check the done set, run the provenance guard, call the environment, and render the result. A `ToolError` becomes `is_error` text. Everything together is about 80 lines.
 
-![The prototype loop: while turns are left, call the model; a refusal ends with status refusal; a reply with no tool calls gets a nudge to call ticket_draft or report none_found; otherwise execute() runs each call through the schema, done-set and provenance checks and the environment; a ticket or all-clear in the sink ends with success; a stuck run ends with stuck; running out of turns ends with budget.](../diagrams/prototype-loop.svg)
+![The prototype loop: while turns are left, call the model, and every call counts as a turn; a refusal ends with status refusal; a reply with no tool calls gets a nudge to call ticket_draft or report none_found; otherwise the calls are saved, then execute() runs each one through the schema, done-set and provenance checks and the environment; a ticket or all-clear in the sink ends with success; a stuck run ends with stuck; running out of turns ends with budget.](../diagrams/prototype-loop.svg)
 
 *Figure: every way out of the loop is a named status, and success is read from the sink.*
 
@@ -502,6 +530,8 @@ def run_site(task, env, h):
 2. One trial per task as a smoke test. Any `error` status is a harness bug; fix it immediately.
 3. Dev × 3 trials for the first scorecard.
 4. Read five transcripts.
+
+*Note (2026-12-12, PR #59 review):* "one trial per task" should be one trial per *dev* task. Running the prototype on held-out tasks and reading their errors shows you held-out behaviour before tuning, and [12.5](#125-run-read-transcripts-iterate) keeps held-out sealed until a candidate is frozen. Step 1 is different: suite validation runs the reference, null and shotgun agents, not the prototype, so it may cover every task. The same applies to step 1 of the exercise below.
 
 Expect it to miss `ship.yaml`. Don't fix the agent's behaviour yet. Those numbers are the baseline that every change in [12.5](#125-run-read-transcripts-iterate) is compared against.
 
@@ -605,6 +635,8 @@ Hamel Husain and Shreya Shankar's process:
 
 **A lucky pass.** A curtailment task "passes" with 40%. But the 40 came from a *past incident* through `archive_read_doc`, and `curtailment_get_events` was never called. Provenance passes, because a tool did return 40. The outcome is right and the path is wrong, so log it as a latent failure.
 
+*Note (2026-12-12, PR #59 review):* under the provenance rule as corrected in [12.2](#122-design-the-harness), this case cannot pass. Provenance never counts the archive tools, so a 40 found only through `archive_read_doc` fails the check. If it passes, the guard or the grader has a bug: treat it as a harness bug, not a lucky pass. A true lucky pass gets past trusted-data provenance: for example, the 40 comes from a data tool, but not from the cause's own coverage-matrix tool. The same applies to CURT-3 below.
+
 **The iteration log** keeps one record per loop:
 
 ```text
@@ -614,6 +646,8 @@ predict: CAP-1, CAP-2 ≥4/5; MD-syn unchanged; cost ≤1.1×
 dev: Δ+0.09 [−0.02,+0.20], regressions 0 → hold/ship? ship (CI>0 on stratum)
 next: top category re-coded = vendor-timeout stuck
 ```
+
+*Note (2026-12-12, PR #59 review):* by the rule fixed in advance, this record should say **hold**. The capability gate in [6.5](week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools) needs the CI of the overall paired difference above zero, and [−0.02, +0.20] includes zero. Switching to a stratum's CI after the run is not that rule. A targeted-stratum gate would have to be written into `ship.yaml` before the run, still with the overall regression gate and guard metrics.
 
 **The stopping rule.** Fix it in advance. Stop when `ship.yaml` is met on dev *and* on held-out (looked at once). If it is not met, stop when the top category's count × severity is below what the MDE can detect, or when two iterations in a row fail to move dev. Then decide whether a not-in-v0 item has earned its trigger.
 
@@ -650,6 +684,7 @@ Bonus: compare this with retraining a forecast model, where a bad backfill and a
 
 - **Unfair (fixture):** MD-syn-1. The fixture's commissioning date makes the site younger than 90 days, so no tool can return the deciding number. Fix the fixture and re-run `validate()`.
 - **Harness bug:** PIPE-2's budget trial. The guard rejected a duration that the harness could have recomputed from two tool-returned timestamps. Let provenance accept a derived value when the ticket cites its inputs and formula ([10.2](week-10-advanced-capabilities.md#102-code-execution-as-a-universal-tool)).
+  - *Note (2026-12-12, PR #59 review):* citing inputs and a formula is not enough. As the note in 10.2 shows, a formula like `2.7 + 0 * mae_3d` reproduces any number. The harness must own the computation: the ticket names an approved operation (here, the difference of two timestamps), and the guard reads the cited typed fields from data-tool results and recomputes it. Any other formula or an embedded constant fails.
 - **Agent behaviour:** CAP-1, CAP-2, QUIET-2 and WX-3-timeout. The timeout is a legitimate world fault; what failed is how the run handled it.
 - CURT-3 is a *lucky pass*.
 
@@ -669,6 +704,8 @@ Bonus: compare this with retraining a forecast model, where a bad backfill and a
 - *Verification:* fork ×5 first, then the paired dev comparison. Held-out stays sealed.
 
 **(d) CURT-3.** Add a grader gate: the deciding value's `tool_use_id` must come from that cause's coverage-matrix tool. Re-grade (the task becomes 2/3), re-baseline, then read a few more passes looking for the same pattern.
+
+*Note (2026-12-12, PR #59 review):* under the corrected provenance rule ([12.2](#122-design-the-harness)), the archive trial should already fail, because archive tools never count. So first fix the guard and the grader's own provenance check, which both let it through: that is a harness bug. The matrix-tool gate above still earns its place, for a 40 that comes from the wrong *data* tool.
 
 **(e) Fixes that ship without an A/B:** the fixture fix, the guard fix and the grader gate. They correct the measuring instrument, so the old number was never valid: re-baseline instead of comparing. Fixes B and C change behaviour, so each gets its own hash and its own paired run.
 
@@ -796,6 +833,15 @@ Then write an index of at most 20 lines for your own notes, one that gets a new 
 - Cost per success: $0.41, against the $0.60 cap.
 - Beside these, the on-call baseline: about 25 minutes per site and a 55% first-guess hit rate.
 
+*Note (2026-12-12, PR #59 review):* four problems with this table.
+
+- **Weather 0.60 is not possible.** With 5 trials, each task's pass^3 is 0, 0.1, 0.4 or 1, so two tasks can average 0.55 or 0.70 but not 0.60. Read it as 0.55 (one task 5/5, one 3/5). The other rows check out, for example pipeline 0.70 = (1 + 0.4)/2.
+- **Labels.** Pipeline, weather and meter also have n=2, so by the rule below they need the "insufficient n" label too.
+- **The denominator.** Dropping every n<3 stratum leaves only curtailment in the should-file average, after the results are in. That changes the ship metric that [12.3](#123-design-the-evals) fixed across cause strata. Keep all strata in it, and report thin ones as a limit on what shipping claims. Narrowing the supported causes needs a new evaluation.
+- **Verdict.** Hold. The four scored strata average (0.80 + 0.70 + 0.55 + 0.50)/4 ≈ 0.64, under the 0.7 bar, and capacity and `model_drift` have no score. The card also needs a p90-turns row against the cap of 12; this answer gives none.
+
+The table also lists 14 held-out tasks, more than the 10 held-out in the 32-task suite of [12.3](#123-design-the-evals). Treat it as an illustration with its own split, not as the held-out part of that suite.
+
 **Ledger:**
 
 - *it2:* put `site_get_config` before the backtest and add a sibling clause. Predicted CAP-1/2 at least 4/5; observed 5/5 and 4/5, everything else flat. Shipped.
@@ -850,7 +896,7 @@ A cause with no tool can only be reached by guessing, so either add the tool or 
 - `ship.yaml` is fixed in advance.
 - The suite itself is validated with the reference, null and shotgun agents.
 
-Know your blind spot: with about 22 dev tasks, the minimum detectable effect is around 20 points unpaired.
+Know your blind spot: with about 22 dev tasks, the minimum detectable effect is around 20 points unpaired. (*Note, 2026-12-12, PR #59 review:* that is against a fixed baseline; between two noisy runs it is about 30 points, and the paired MDE comes from an A/A run. See [12.3](#123-design-the-evals).)
 
 **[12.4](#124-build-a-minimal-prototype-loop) Walking skeleton.** `run_site(task, env, harness)` with an injected `FixtureEnv`, an outcome sink behind the guard, a status for every exit, and a checkpoint plus a harness-hashed trace from run 1. Nothing from the not-in-v0 list goes in. The first scored run is the baseline, not a verdict.
 
@@ -901,6 +947,8 @@ This quiz runs across the whole course.
 6. The rollout plan, and the monitor signals that replace the morning reviewer.
 
 Then write one paragraph: which three "Start here" principles carried over unchanged, and which one needed rethinking?
+
+*Note (2026-12-12, PR #59 review):* the twelve "Start here" principles live in the course's `Knowledge Base.md` ([12.6](#126-write-up-and-knowledge-base)), which is not part of these notes. Pick your principles from the week reviews instead, such as the [Recap](#recap) above.
 
 ### Integrative answer
 
