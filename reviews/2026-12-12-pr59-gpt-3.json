@@ -1,0 +1,37 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-12",
+  "input_tokens": 832310,
+  "output_tokens": 2657,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-12-capstone.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 126206,
+  "pr": 59,
+  "review_number": 3,
+  "closing_review": true,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "7c66ffd531b3fd57d6b5591f35ffaf9b3a90e254"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve\nAll 15 earlier findings are addressed by the current code or correction notes.\nNo new reportable regressions found.\nChecks: 33 tests passed, link checker bad 0, and 10 extracted-loop checks passed with stubbed helpers. External sources were not checked offline.",
+  "findings": []
+ }
+}
