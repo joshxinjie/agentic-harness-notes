@@ -1,0 +1,70 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-12",
+  "input_tokens": 635405,
+  "output_tokens": 3310,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-12-capstone.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 125301,
+  "pr": 59,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "ab36e17032c824ead6c49c4483229d3dea13d3f6"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "changes_needed\nThe prototype rejects the all-clear response its nudge requests.\nThe final ledger still marks the corrected hold decision as shipped.\nChecks: 33 tests passed; link checker reports bad 0. External sources were not checked offline.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "Accuracy: code sketches must do what the text says.",
+    "title": "Recognise the advertised all-clear completion signal",
+    "file": "weeks/week-12-capstone.md",
+    "line_start": 502,
+    "line_end": 506,
+    "claim": "The nudge tells the model to report none_found, but every text-only response receives another nudge. An explicit all-clear therefore cannot complete through this route, despite the stated completion contract.",
+    "evidence": "The loop checks st.all_clear at line 481 but never recognises an all-clear response or sets that flag. Running the extracted sketch with stubbed end_turn responses containing 'none_found: all checks normal', no tool calls and max_turns=3 returned budget after three calls, with all_clear=False. Line 468 says an explicit all-clear becomes a sink entry.",
+    "proposed_change": "Define and implement the all-clear submission route. Either recognise a specific completion signal and persist its sink entry, or document how a tool call records an all-clear and change the nudge accordingly. Verify that a quiet-day run ends successfully without creating a ticket, including after resume.",
+    "verified_by": "ran_code",
+    "confidence": 0.97,
+    "related_decision": "PR56-F3"
+   },
+   {
+    "id": "F2",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "Accuracy: contradictions between lessons and worked answers.",
+    "title": "Carry the iteration-2 hold decision into the final ledger",
+    "file": "weeks/week-12-capstone.md",
+    "line_start": 847,
+    "line_end": 847,
+    "claim": "The harness card still says iteration 2 shipped, contradicting the correction that this iteration must be held under the predefined capability gate.",
+    "evidence": "The 12.5 record identifies iteration 2 as the capacity-check ordering and sibling-clause change, with overall CI [−0.02,+0.20]. Its correction at line 650 explicitly says hold. Line 847 repeats the same iteration, change and CAP-1/2 prediction but concludes 'Shipped.' This location was not covered by the PR59-F7 correction.",
+    "proposed_change": "Add a dated correction to the harness-card ledger carrying forward the hold verdict and linking to 12.5. If this represents a separate later run, distinguish it explicitly and provide the overall comparison and guard results that justified shipping.",
+    "verified_by": "read_docs",
+    "confidence": 0.96,
+    "related_decision": "PR59-F7"
+   }
+  ]
+ }
+}

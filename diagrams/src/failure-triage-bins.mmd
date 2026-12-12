@@ -1,0 +1,12 @@
+flowchart TD
+    NP["Every non-pass"] --> H["Harness bug"]
+    NP --> U["Unfair task"]
+    NP --> A["Agent behaviour"]
+    H --> HF["Fix it, re-baseline<br>(no A/B)"]
+    U --> UF["Fix the task, log it,<br>re-validate"]
+    A --> R["Read failures<br>and some passes"]
+    R --> C["Code, cluster, rank<br>by count × severity"]
+    C --> O["One change,<br>ledger entry first"]
+    O --> V["Fork replays, then<br>paired dev run"]
+    classDef agent fill:#fff4d6,stroke:#b7791f,color:#1a1a1a
+    class A,R,C,O,V agent
