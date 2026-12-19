@@ -4,6 +4,8 @@ These are my notes from a 12-week, self-paced course on building AI agents and t
 
 The course arrives as a short daily email (one concept, about five minutes to read, plus a small exercise). Every week, those emails are rewritten here into one chapter in plainer language, with each exercise's worked answer placed right after the exercise.
 
+The course finished with Week 12. From Week 13 on, each lesson covers one recent development instead, explained with the ideas from the course.
+
 ## How to read this
 
 Read the weeks in order. Each chapter builds on the one before it and links back when it reuses an idea. Each lesson opens with a three-line "In short" summary, then follows the same shape: the idea, an example, where it lives in the harness, common mistakes, a "try it" exercise, the worked answer, and sources. Each week ends with a review: a recap, a self-quiz with answers, and one exercise that ties the week together. Each chapter opens with a contents list; a "↑ Contents" link before each lesson takes you back to it.
@@ -14,7 +16,7 @@ Most examples use one running scenario: an agent that investigates forecast erro
 
 ## Contents
 
-![Course map: twelve weeks in five parts — foundations (1–3), harness engineering (4–5), evaluation (6–7), scaling up (8–10), and responsibility and capstone (11–12).](diagrams/course-map.svg)
+![Course map: twelve weeks in five parts — foundations (1–3), harness engineering (4–5), evaluation (6–7), scaling up (8–10), and responsibility and capstone (11–12) — followed by recent developments (13).](diagrams/course-map.svg)
 
 *Figure: green weeks are done, amber is in progress, grey is still to come.*
 
@@ -31,7 +33,8 @@ Most examples use one running scenario: an agent that investigates forecast erro
 | 9 | [Frameworks and protocols](weeks/week-09-frameworks-and-protocols.md) | Done |
 | 10 | [Advanced capabilities](weeks/week-10-advanced-capabilities.md) | Done |
 | 11 | [Safety, alignment and governance](weeks/week-11-safety-alignment-governance.md) | Done |
-| 12 | [Capstone](weeks/week-12-capstone.md) | In progress |
+| 12 | [Capstone](weeks/week-12-capstone.md) | Done |
+| 13 | [Recent developments](weeks/week-13-recent-developments.md) | In progress |
 
 Reference:
 

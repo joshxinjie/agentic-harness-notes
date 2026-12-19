@@ -1,0 +1,9 @@
+flowchart TD
+    L["Memory line<br>needs an edit"] --> Q{"Does the edit<br>change meaning?"}
+    Q -->|"no"| M["Mechanical: merge,<br>flag stale, rebuild index"]
+    M --> A["Apply<br>automatically"]
+    Q -->|"yes"| R["Cite an<br>outside record"]
+    R --> S["Stage as a diff"]
+    S --> P["Person reviews"]
+    classDef human fill:#fff4d6,stroke:#b7791f,color:#1a1a1a
+    class S,P human
