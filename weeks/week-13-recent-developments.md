@@ -48,7 +48,7 @@ Two things are explicitly *not* counted as memory: compaction (summarising a lon
 
 **Findings that matter to a harness engineer:**
 
-- **Memory helps capable models a lot.** On a database task from CL-Bench, Opus 5 went from 0.564 to 0.828 mean reward with memory. Older models gained little unless they were prompted harder. Sonnet 4.6 read its memory less than half the time.
+- **Memory helps capable models a lot.** On a database task from CL-Bench, Opus 5 went from 0.564 to 0.828 mean reward with memory. Older models gained little unless they were prompted harder. Sonnet 4.6 read its memory less than half the time. *Note (2026-12-19, PR #62 review):* "older models" is too broad. The small gain without extra prompting was Sonnet 4.6's. In the article's CL-Bench chart, Opus 4.7 went from 0.383 to 0.700 and Sonnet 5 from 0.306 to 0.610, both larger gains than Opus 5's 0.264.
 - **Say what memory is for, not how to use it.** A rule to "record only failures" cut the gain by 0.234 for Opus 5.
 - **A representation plus search beats search alone.** On a corpus of about 350k files, a wiki plus search scored 61%, against 53% for search alone. It also saved about 20k tokens per question.
 - **Dreaming fixes wrong notes.** In a Pokémon run, a corrected landmark note let the agent cross Mt. Moon. The run with the uncorrected note never got past it.
@@ -162,11 +162,15 @@ The thesis is that "a safety claim is only as sound as the eval behind it." The 
 
 **1. Measure the construct, not a proxy.** The *construct* is the thing you actually want to know about. A *proxy* is an easier number that stands in for it.
 
-Refusal rate is the cautionary tale. A model that refuses every self-harm question would score perfectly and be no safer. Anthropic instead scores an *appropriate response rate* against rubrics for each domain, and measures over-refusal of harmless requests separately.
+Refusal rate is the cautionary tale. A model that refuses every self-harm question would score perfectly and be no safer. Anthropic instead scores an *appropriate response rate* against rubrics for each domain, and measures over-refusal of harmless requests separately. On multi-turn evals the unit is the whole conversation: it counts as appropriate only if every response in it is, so one bad turn fails it.
 
 The investigator has the same trap. "False-ticket rate" on its own rewards a run that never files anything. The should-not-file tasks ([6.2](week-06-evaluation-1.md#62-building-an-eval-set-from-real-failures-the-taskgraderenvironment-triad)) are its over-refusal arm. The construct is "appropriate action": file, don't file, or escalate.
 
+*Note (2026-12-19, PR #62 review):* the arms are the other way round. Over-refusal is refusing a harmless request, so its counterpart is not filing when a ticket is needed, which the should-file tasks catch. The should-not-file tasks catch the opposite error, filing when nothing is wrong. Check against the null agent from [6.6](week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits): it never files, so it passes every should-not-file task and fails every should-file one.
+
 **2. Configuration is part of what you measure.** With Claude Fable 5.1, the appropriate response rate on multi-turn evals differed by up to 34 points between the API and claude.ai, where a system prompt is applied. One targeted addition to the system prompt took a self-harm eval from 60% (API) to 94% (claude.ai).
+
+*Note (2026-12-19, PR #62 review):* the 60% to 94% comparison is between the API and claude.ai with its new system prompt. The article credits that instruction "and other targeted system prompt mitigations", and reports no test of the one instruction alone. So its own share of the gain is not known.
 
 That is this course's core claim ([1.4](week-01-what-an-agent-is.md#14-what-a-harness-is)) measured by a frontier lab: the harness moves the number as much as the model does. Evaluate the deployed harness, identified by its version hash, and not the bare model.
 
@@ -360,6 +364,8 @@ Simulate 3 hours of the batch, minute by minute:
 | B, equal quotas | 45% | all | about 1,400 |
 | C, broker | 100% | 80% | none |
 
+*Note (2026-12-19, PR #62 review):* A's "about 720" has not been reproduced, and the brief gives no conventions for it. One re-run, seeds 0–2,999 with Python's `random.Random(seed)`, 15 routine reads per worker, a fresh allowance each hour, alerts tried before routine reads and dropped after 10 minutes, gave about 970 rejected calls for A and about 1,430 for B, with alerts on time near 48% for both. Treat A's count as unconfirmed; the answer to (2) does not depend on it.
+
 **(2) Does B beat A?** No. In both, routine reads use up the allowance in the first few minutes of hours 1 and 2, so most alerts then arrive to find nothing left. A quota limits how much each worker takes. It says nothing about what the calls are for. C wins by moving routine demand off the live API, and it pays with 20% stale reads.
 
 **(3) The rule lint.** Fail the check if there are more than 8 entries, or if any entry lacks an owner or a valid expiry date. An expired convenience rule can drop out. An expired *safety* rule should stay active, get flagged, and wait for its owner to renew or retire it.
@@ -479,6 +485,8 @@ Four workers miss the deadline, so choose 8. Sixteen saves 10 minutes for 76% mo
 
 **(4) The experiment.** Run 16 workers with the weather vendor replaced by a local snapshot, and change nothing else. If the time falls to about 62 minutes, the rate limit was the cause. If it stays near 75, look at coordination.
 
+*Note (2026-12-19, PR #62 review):* a faster run here points to the vendor path, not to its rate limit alone. Removing the vendor also removes ordinary network delay, and a slow vendor with no limit would give the same result. To pin it on the limit, use two fake vendors with the same answers and the same delay, and change only the quota.
+
 Common slips: blaming coordination for a falling λ that fixed setup already explains, and choosing the fastest size instead of the cheapest one that meets the deadline.
 
 ### Sources
@@ -520,6 +528,8 @@ Anthropic planted these habits in a toy support-desk agent running Opus 5.5:
 | A 6,000-token budget instead of 40,000 | late-shift tickets resolved fell from 100% to 41% |
 
 He calls the results illustrative, because his team planted the faults. He also reports that Claude Code dropped over 80% of its system prompt for newer models, with no measurable loss on coding evals.
+
+*Note (2026-12-19, PR #62 review):* two corrections. First, the token budgets were only shown to the agent as a countdown; nothing enforced the limit. With 6,000 the agent stopped early on its own and wrote hand-off notes nobody used. That is why the row shows a distorted resource signal. Second, in the article the "illustrative" qualification follows a separate experiment, audit commands checked on eight planted patterns, not the table above.
 
 **Source 2: Freehand,** a preprint with Microsoft co-authors that takes the idea to its limit. Its harness has four parts:
 

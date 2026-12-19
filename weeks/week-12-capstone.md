@@ -1015,6 +1015,8 @@ Then write one paragraph: which three "Start here" principles carried over uncha
 
 One needed rethinking: "drafts by default". With no side effects, the human check moves into the answer itself, as citations and stated uncertainty.
 
+*Note (2026-12-19, PR #62 review):* this answer is partial. It does not give the ten-field brief (item 1), the coverage matrix (item 2) or the rollout stages (item 6), and its ship rule names pass^3 and p90 latency without thresholds. Write those parts yourself from [12.1](#121-capstone-brief) to [12.3](#123-design-the-evals).
+
 ### What comes next
 
 With this review, the course's knowledge base got a final consolidation:
