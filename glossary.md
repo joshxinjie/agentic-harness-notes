@@ -94,7 +94,7 @@ Raised by the Python SDK when a request takes longer than the timeout (10 minute
 The design rule that follows from caching: never edit earlier content. Send state changes as added messages (Claude Code's `<system-reminder>` in the next user message or tool result), keep the tool set fixed and turn modes into tools (EnterPlanMode/ExitPlanMode), and defer schemas (`defer_loading`) or mask tools (Manus) rather than removing them. See [4.6](weeks/week-04-prompt-and-tool-design.md#46-prompt-caching-and-cost).
 
 **Appropriate response rate**  
-The share of responses a domain rubric judges right for the request. Anthropic uses it in safety evals instead of refusal rate, and measures over-refusal of harmless requests separately. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
+The share of responses a domain rubric judges right for the request. On multi-turn evals it is the share of conversations whose responses are all judged right; one bad turn fails the conversation. Anthropic uses it in safety evals instead of refusal rate, and measures over-refusal of harmless requests separately. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
 
 **Approval fatigue**  
 People asked too often approve by reflex, so the prompt stops being a real control. Sandboxing safely cut Claude Code's permission prompts by 84% (Anthropic, Oct 2025), which makes the remaining asks count. See [5.1](weeks/week-05-control-safety-reliability.md#51-permissions-and-sandboxing).
