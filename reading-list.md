@@ -242,6 +242,16 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [Mitchell et al. — Model Cards for Model Reporting (FAT* 2019)](https://arxiv.org/abs/1810.03993) — The model card: intended use, evaluation, and results disaggregated across groups; the template for a harness card. Used in 12.6.
 - [Addy Osmani — Agent Harness Engineering (Apr 2026)](https://addyosmani.com/blog/agent-harness-engineering/) — A one-article recap of the course's argument: a decent model with a great harness beats a great model with a bad harness. Used in the Week 12 review.
 
+## Week 13 — Recent developments
+
+- [Anthropic (Lance Martin) — The components of agent memory (6 Nov 2026)](https://www.anthropic.com/research/components-of-agent-memory) — Four layers of agent memory, the offline "dreaming" pass, and numbers on when memory helps. Used in 13.1.
+- [Anthropic — Building strong safety evaluations (13 Nov 2026)](https://www.anthropic.com/research/building-strong-safety-evaluations) — Constructs over proxies, preregistration, sample-size floors, and graders that fail loudly. Used in 13.2.
+- [Anthropic — The political economy of multi-agent governance (9 Dec 2026)](https://www.anthropic.com/research/multi-agent-governance) — How groups of sensible agents drain shared limits, repeat work and spread errors, and which remedies worked. Used in 13.3.
+- [Anthropic Institute — Evidence from scaling agents at Anthropic (15 Dec 2026)](https://www.anthropic.com/institute/scaling-agents) — The team scaling factor: how much time extra agents save, and what they cost. Used in 13.4.
+- [Lance Martin — Unhobbling agent harnesses (8 Dec 2026)](https://claude.dev/blog/unhobbling-agent-harnesses/) — Which harness habits can hold newer models back, with measured costs from a toy agent. Used in 13.5.
+- [Zeng et al. — Freehand: The Bitter Lesson Comes to Agent Harnesses (preprint, Dec 2026)](https://arxiv.org/abs/2612.02442) — A minimal harness that beat Claude Code with one model and lost to it with another. Used in 13.5.
+- [The New Stack — report on both 13.5 pieces (8 Dec 2026)](https://thenewstack.io/anthropic-claude-harness-audit/) — A news report on the harness audit and Freehand. Used in 13.5.
+
 ## Playbook — Scaling pull requests with coding agents
 
 Sources the [playbook](scaling-pull-requests.md) uses that no week needs.
