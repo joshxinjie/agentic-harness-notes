@@ -1,0 +1,116 @@
+{
+ "review": "2026-12-19-pr62-gpt.json",
+ "author": "claude-opus-5-5",
+ "date": "2026-12-19",
+ "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+ "response": {
+  "schema_version": 1,
+  "summary": "6 accept, 2 modify, 0 reject, 0 defer. Each fix is a dated note, so the brief's wording stays as the record. Check these first: F1–F5 depend on the reviewer's quotes from the source articles. I couldn't fetch those articles because network access was denied. F6: my own re-run agrees that A's 'about 720' rejected calls doesn't reproduce (about 970 for A, about 1,430 for B). I flagged the figure rather than rewrite the table. pytest: 35 passed; link checker: bad 0.",
+  "responses": [
+   {
+    "finding_id": "F1",
+    "decision": "accept",
+    "reason": "The analogy was reversed. The null agent never files: it passes every should-not-file task and fails every should-file one (week-06 lines 811–813). So the should-file tasks catch under-filing, the counterpart of over-refusal. I added a dated note instead of rewriting the brief's sentence.",
+    "changes": "weeks/week-13-recent-developments.md (13.2 dated note after point 1)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Checked week-06-evaluation-1.md lines 291 and 811–813 on null-agent behaviour; link checker bad 0"
+    }
+   },
+   {
+    "finding_id": "F2",
+    "decision": "accept",
+    "reason": "The 60%→94% figure compares the API with claude.ai under its new system prompt. Per the reviewer's quote, the article credits the instruction 'and other targeted system prompt mitigations' and reports no test of the one instruction alone. I added a dated note and kept the original sentence.",
+    "changes": "weeks/week-13-recent-developments.md (13.2 dated note after point 2)",
+    "verification": {
+     "method": "none",
+     "outcome": "blocked",
+     "detail": "Couldn't confirm the quote: fetching the source article was denied (no network approval in this session). The note relies on the reviewer's quote."
+    }
+   },
+   {
+    "finding_id": "F3",
+    "decision": "accept",
+    "reason": "'Older models gained little' overgeneralises. Per the reviewer's chart figures, Opus 4.7 (0.383→0.700) and Sonnet 5 (0.306→0.610) gained more than Opus 5's 0.264 (0.828−0.564, which matches the text). The weak gain without extra prompting was Sonnet 4.6's. I added a dated note that keeps the original sentence.",
+    "changes": "weeks/week-13-recent-developments.md (13.1 findings bullet, dated note)",
+    "verification": {
+     "method": "none",
+     "outcome": "blocked",
+     "detail": "The 0.264 gain matches our text, but fetching the memory article for the other models' numbers was denied, so those come from the reviewer"
+    }
+   },
+   {
+    "finding_id": "F4",
+    "decision": "accept",
+    "reason": "I added a dated note. The 6,000/40,000 budgets were displayed, unenforced countdowns, and the agent stopped on its own and wrote hand-off notes nobody used. The 'illustrative' qualification belongs to the separate audit-command experiment on eight planted patterns. The table and the original sentence stay.",
+    "changes": "weeks/week-13-recent-developments.md (13.5 dated note after the support-desk table)",
+    "verification": {
+     "method": "none",
+     "outcome": "blocked",
+     "detail": "Fetching the 'Unhobbling agent harnesses' post was denied, so the note relies on the reviewer's reading of it"
+    }
+   },
+   {
+    "finding_id": "F5",
+    "decision": "accept",
+    "reason": "On multi-turn evals the unit is the conversation, and one bad turn fails it. I said this in the glossary entry and in one sentence where 13.2 introduces the metric.",
+    "changes": "glossary.md (Appropriate response rate); weeks/week-13-recent-developments.md (13.2 point 1)",
+    "verification": {
+     "method": "none",
+     "outcome": "blocked",
+     "detail": "Couldn't fetch the source article to confirm the definition (network denied). The text was checked by reading."
+    }
+   },
+   {
+    "finding_id": "F6",
+    "decision": "modify",
+    "reason": "I reproduced the reviewer's result: A gives about 970 rejected calls, B about 1,430, with alerts on time near 48%. I added a dated note that flags A's 'about 720' as unconfirmed and states the conventions I used. I didn't regenerate the table, because the brief's figures are the record. The answer to (2) still holds.",
+    "changes": "weeks/week-13-recent-developments.md (13.3 dated note under the worked-answer table)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "python /tmp/check/sim.py, seeds 0–2999: A 971.7, B 1429.6 rejected; urgent-first or shuffled order changes little"
+    }
+   },
+   {
+    "finding_id": "F7",
+    "decision": "accept",
+    "reason": "Replacing the vendor also removes its network delay, so a faster run points to the vendor path, not to the limit alone. I added a dated note: to isolate the limit, use two fake vendors with the same answers and delay, and change only the quota.",
+    "changes": "weeks/week-13-recent-developments.md (13.4 worked answer (4), dated note)",
+    "verification": {
+     "method": "read",
+     "outcome": "passed",
+     "detail": "Read the 13.4 exercise item 4 and answer (4); the note answers the exercise's question directly"
+    }
+   },
+   {
+    "finding_id": "F8",
+    "decision": "modify",
+    "reason": "I can't restore missing material: the emails aren't in the repo, and inventing it would break the rules. Instead I added a dated note that marks the answer as partial. It names the missing ten-field brief, coverage matrix, rollout stages and ship thresholds, and links to 12.1–12.3.",
+    "changes": "weeks/week-12-capstone.md (dated note at the end of the integrative answer)",
+    "verification": {
+     "method": "ran",
+     "outcome": "passed",
+     "detail": "Checked exercise items 1–6 at lines 975–980; link checker bad 0 for the new 12.1 and 12.3 anchors"
+    }
+   }
+  ],
+  "tests": {
+   "ran": true,
+   "passed": true,
+   "detail": "python -m pytest -q: 35 passed. tools/check_links.py .: bad 0. No headings changed, so I didn't need to regenerate the contents lists."
+  }
+ },
+ "reverted": [],
+ "denials": [
+  {
+   "tool": "Bash",
+   "command": "cd … — 7 commands (&&, ;)"
+  },
+  {
+   "tool": "Bash",
+   "command": "sed … — 10 commands (;); environment setting"
+  }
+ ]
+}
