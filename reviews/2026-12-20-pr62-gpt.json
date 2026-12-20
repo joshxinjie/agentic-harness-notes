@@ -1,0 +1,55 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-20",
+  "input_tokens": 863350,
+  "output_tokens": 1986,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "diagrams/src/team-speed-fit.py",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-12-capstone.md",
+   "weeks/week-13-recent-developments.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 138390,
+  "pr": 62,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "27ad01b442f9bcf0b0b155db4c67dfa364a31657"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve_with_nits",
+  "summary": "approve_with_nits — Earlier findings are addressed. Tests: 35 passed; link checker: bad 0.\n13.2 omits the requested confidence intervals for A and B.\nExternal source claims were not rechecked offline.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "minor",
+    "area": "accuracy",
+    "checklist_item": "REVIEW.md A: Worked answers must answer the exercise as set.",
+    "title": "Include the requested per-harness confidence intervals",
+    "file": "weeks/week-13-recent-developments.md",
+    "line_start": 245,
+    "line_end": 253,
+    "claim": "The worked answer gives point estimates for A and B but omits their requested 95% confidence intervals. The interval for the paired delta measures a different quantity.",
+    "evidence": "Exercise step 2 (line 237) requests the primary metric with a 95% task-cluster-bootstrap CI. The results table reports A = 0.79 and B = 0.81 without intervals; only the paired delta has one.",
+    "proposed_change": "Restore the per-harness intervals if available in the source answer. Otherwise add a short note identifying this part as unanswered, following the partial-answer pattern used in Week 12.",
+    "verified_by": "read_docs",
+    "confidence": 1
+   }
+  ]
+ }
+}
