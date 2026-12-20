@@ -93,6 +93,9 @@ Raised by the Python SDK when a request takes longer than the timeout (10 minute
 **Append-only context**  
 The design rule that follows from caching: never edit earlier content. Send state changes as added messages (Claude Code's `<system-reminder>` in the next user message or tool result), keep the tool set fixed and turn modes into tools (EnterPlanMode/ExitPlanMode), and defer schemas (`defer_loading`) or mask tools (Manus) rather than removing them. See [4.6](weeks/week-04-prompt-and-tool-design.md#46-prompt-caching-and-cost).
 
+**Appropriate response rate**  
+The share of responses a domain rubric judges right for the request. On multi-turn evals it is the share of conversations whose responses are all judged right; one bad turn fails the conversation. Anthropic uses it in safety evals instead of refusal rate, and measures over-refusal of harmless requests separately. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
+
 **Approval fatigue**  
 People asked too often approve by reflex, so the prompt stops being a real control. Sandboxing safely cut Claude Code's permission prompts by 84% (Anthropic, Oct 2025), which makes the remaining asks count. See [5.1](weeks/week-05-control-safety-reliability.md#51-permissions-and-sandboxing).
 
@@ -161,6 +164,9 @@ How far an action's effect reaches: run-local, shared internal, or external. Use
 
 **Brain, hands and session**  
 The three questions behind every hosting decision: where the loop runs (the brain), where tool calls execute (the hands), and where the run's state lives (the session). See [9.5](weeks/week-09-frameworks-and-protocols.md#95-hosted-agent-platforms-and-sandboxes).
+
+**Broker (shared limit)**  
+One piece of code in front of a shared, rate-limited API that decides which requests get a live call. In the investigator, routine weather reads get a snapshot and live calls are reserved for alerts. See [13.3](weeks/week-13-recent-developments.md#133-when-sensible-agents-fail-as-a-group).
 
 **Browser use**  
 Claude's structured tool for driving a browser (31 members). The model reads the page's accessibility tree and acts on element references; pixel coordinates are a fallback for canvas, video and cross-origin iframes. See [10.1](weeks/week-10-advanced-capabilities.md#101-computer-use-and-browser-agents).
@@ -291,6 +297,9 @@ One of three weaknesses Xie et al. (2026) found in multi-agent collaboration, al
 **Consolidation pass**  
 A regular rewrite that keeps a memory core under its cap and free of duplicates and stale lines (Claude Code's index-rewrite reminder; Letta's sleep-time agent; this course's review-day pass). Without it, a memory file grows into a second transcript. See [3.4](weeks/week-03-state-and-memory.md#34-persistent-memory-files-and-memory-as-documents).
 
+**Construct (evaluation)**  
+The thing an eval is meant to measure, as opposed to a proxy that is easier to count. For the investigator it is "appropriate action", not the false-ticket rate. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
+
 **Contamination**  
 Benchmark tasks or solutions that are in the training data, so a model can remember rather than solve (gold patches reproduced word for word). See [6.6](weeks/week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits).
 
@@ -401,6 +410,9 @@ Seven capabilities from Google Cloud's DORA research for getting value from AI (
 
 **Draft-then-file**  
 The shape for a gated side effect in an unattended run: the agent's tool only writes a draft (always allowed), and filing is a separate step a person does. This takes the live "ask" out of the run completely. See [5.2](weeks/week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation).
+
+**Dreaming**  
+An offline session that re-reads an agent's logs and corrects, merges and re-links its memory notes. Edits that change meaning should cite outside evidence and wait for review. See [13.1](weeks/week-13-recent-developments.md#131-dreaming-and-the-layers-of-agent-memory).
 
 **DS-STAR**  
 Google's data science agent. It first has an analyzer script describe every data file, then an LLM verifier judges the plan and a router either adds a step or cuts the plan back to the faulty step. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
@@ -534,6 +546,9 @@ Load the transcript up to turn k, change one thing (a prompt section, a tool des
 **Four-part description**  
 The docs' minimum of 3–4 sentences, written for a new colleague rather than copied from the API docs: what the tool does; when to use it, and when to use the sibling tool instead; what each parameter means; what it returns, in what shape and size, and its limits (including what "no data" looks like). "Gets the stock price for a ticker" is the classic poor example. See [4.2](weeks/week-04-prompt-and-tool-design.md#42-tool-design-naming-descriptions-parameters).
 
+**Freehand**  
+A minimal harness from a Dec 2026 preprint: a prompt of roughly 200 words, one bash tool, a transcript the model can edit and a status line. On Terminal-Bench 4 it beat Claude Code with Opus 5.5 and lost to it with Sonnet 5.5. See [13.5](weeks/week-13-recent-developments.md#135-unhobbling-the-harness).
+
 **Full jitter**  
 `sleep = random(0, min(cap, base * 2**attempt))` (AWS). Random backoff that spreads retries out into a nearly steady call rate. In AWS's simulation with 100 competing clients it cut total calls by more than half compared with plain exponential backoff. See [2.6](weeks/week-02-core-mechanics.md#26-error-handling-retries-backoff-and-feeding-tool-errors-back-to-the-model).
 
@@ -551,6 +566,9 @@ A record, kept at the message layer, of which messages each claim came from. Xie
 
 **Grader**  
 Logic that scores one aspect of a trial. A task may have several (outcome check, path constraint, rubric). See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
+
+**Grader error**  
+A trial on which the grader itself breaks. Flag it, exclude it and count it; scoring it as a fail looks like an agent regression, and dropping it hides a grader bug. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
 
 **Grammar scope**  
 On Claude the grammar applies only to the model's direct output, "not to tool use calls, tool results, or thinking tags". Grammar state resets between sections, so the model can think freely and then write constrained JSON. See [2.4](weeks/week-02-core-mechanics.md#24-structured-outputs-and-schemas).
@@ -771,6 +789,9 @@ Course shorthand for the four places state is held, each with its own lifetime, 
 **Memory injection (via own memory)**  
 A wrong or planted line in a memory file that the model obeys because the file is injected as trusted context (the "skip weather checks" line in 3.4). Nothing in the transcript shows whether a line was written by the model, a person or a bug. Defences are in layer 5: refuse procedural or command-like writes outside files people own, and present memory on read as evidence about the past, not as instructions (5.4). See [3.4](weeks/week-03-state-and-memory.md#34-persistent-memory-files-and-memory-as-documents).
 
+**Memory layers**  
+Four layers in Anthropic's account of agent memory: transcripts, memory notes, representations (such as a linked wiki) and injected context. See [13.1](weeks/week-13-recent-developments.md#131-dreaming-and-the-layers-of-agent-memory).
+
 **Memory tool**  
 Claude API tool `type: "memory_20250818"` (Claude 4+): six file commands (`view`, `create`, `str_replace`, `insert`, `delete`, `rename`) over a virtual `/memories` folder. It runs client-side: the model asks for file operations, and the harness runs them and maps `/memories` to real storage. The handler must check every path to block path traversal. Turning it on injects a memory protocol (view memory first, record progress, "ASSUME INTERRUPTION"). See [3.1](weeks/week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state).
 
@@ -966,6 +987,9 @@ Writing out how a task breaks down — subgoals, their order, what depends on wh
 **Poka-yoke (tools)**  
 Mistake-proofing the interface so the wrong call is hard to make (Anthropic). For example, requiring absolute paths after the model misused relative paths once it had changed folder. The ACI version of "make invalid states unrepresentable" (2.4, 4.2). See [4.4](weeks/week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci).
 
+**Preregistration**  
+Writing down the metrics, comparisons, slices and thresholds of an eval before seeing any results. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
+
 **Pre-retrieval vs agentic retrieval**  
 The "who decides" question. Code fetches before the call (pre-retrieval, classic RAG), or the model fetches through a search tool inside the loop (agentic search), or both (hybrid). Pre-retrieval is cheaper; agentic retrieval has a way to recover when the first fetch misses. See [3.3](weeks/week-03-state-and-memory.md#33-retrieval-for-agents-rag-vs-agentic-search).
 
@@ -1001,6 +1025,9 @@ Asking for JSON in the prompt and parsing the text. It breaks on preamble, code 
 
 **Protocol error vs tool execution error (MCP)**  
 The MCP spec's split. Protocol errors (unknown tool, invalid arguments, server errors) are JSON-RPC `error` responses that the client handles and usually throws away. Tool execution errors (API failures, invalid input data, business-logic errors) come back as a normal `result` with `isError: true`, so they stay in the model's context. The Claude API equivalent is `is_error: true` on a `tool_result` (1.3). See [4.3](weeks/week-04-prompt-and-tool-design.md#43-tool-error-messages-as-instructions-designing-for-recovery).
+
+**Proxy metric**  
+An easier number that stands in for the thing you want to measure. Refusal rate is the warning example: a model that refuses everything scores perfectly and is no safer. See [13.2](weeks/week-13-recent-developments.md#132-building-strong-safety-evaluations).
 
 **Public agent benchmark**  
 A published, frozen set of tasks, environments and graders (SWE-bench, Terminal-Bench, τ-bench, GAIA). A score on it belongs to model + harness + infrastructure + version, not to the model alone. See [6.6](weeks/week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits).
@@ -1106,6 +1133,9 @@ Approving an agent's output without really checking it, usually because it produ
 
 **Rubric**  
 Explicit criteria a judge applies. Works best as several pass/fail criteria, each graded by its own separate judge, rather than one 1–5 score. See [6.3](weeks/week-06-evaluation-1.md#63-graders-exact-match-rubric-llm-as-judge-outcome-checks).
+
+**Rule lint**  
+An automatic check on an agent's rule list: at most a set number of entries, each with an owner and an expiry date. An expired safety rule stays active and is flagged to its owner. See [13.3](weeks/week-13-recent-developments.md#133-when-sensible-agents-fail-as-a-group).
 
 **Run ledger (run key)**  
 A record of which triggered runs have happened, keyed for example by trigger + date or site + alert window. A repeat fire finds the key and skips or merges instead of starting a duplicate run. See [10.5](weeks/week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents).
@@ -1296,6 +1326,9 @@ Whether a task can be solved only with the target ability, and can be solved at 
 **Task/grader/environment triad**  
 The three parts of an eval task that must agree: inputs plus clear success criteria; the frozen state the agent acts on (rebuilt for each trial); and the code that reads the end state. See [6.2](weeks/week-06-evaluation-1.md#62-building-an-eval-set-from-real-failures-the-taskgraderenvironment-triad).
 
+**Team scaling factor (λ)**  
+The exponent in T(N) = W / N^λ, where T is the time N agents need to reach a given score. At 1, doubling the agents halves the time; at 0, extra agents add nothing. See [13.4](weeks/week-13-recent-developments.md#134-how-much-speed-extra-agents-buy).
+
 **Terminal-Bench 2.0**  
 89 checked command-line tasks run in containers through the Harbor harness and graded by a test script on the final state. See [6.6](weeks/week-06-evaluation-1.md#66-public-benchmarks-swe-bench-τ-bench-gaia-terminal-bench-and-their-limits).
 
@@ -1418,6 +1451,9 @@ The successor to τ-bench (adds a telecom domain): a simulated user + domain too
 
 **Unfair failure**  
 A failure caused by the grader, the task or the infrastructure rather than the agent. Rule these out first when reading a transcript, and count them in their own categories so they never count against the agent. See [7.1](weeks/week-07-evaluation-2-and-iteration.md#71-reading-a-transcript).
+
+**Unhobbling**  
+Removing harness structure that was built for older models and now holds newer ones back. Test each removal, because the right amount of harness depends on the model. See [13.5](weeks/week-13-recent-developments.md#135-unhobbling-the-harness).
 
 **Unknown option**  
 An explicit "not enough information" verdict offered to a judge so it does not guess. See [6.3](weeks/week-06-evaluation-1.md#63-graders-exact-match-rubric-llm-as-judge-outcome-checks).

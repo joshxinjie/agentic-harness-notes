@@ -1,0 +1,7 @@
+flowchart TD
+    E["Grading errors<br>on a trial"] --> W{"Who<br>caused it?"}
+    W -->|"agent: bad output"| F["Count as a fail"]
+    W -->|"grader broke"| X["Flag, exclude,<br>count"]
+    X --> T{"Over 2%<br>flagged?"}
+    T -->|"yes"| I["Run is invalid"]
+    T -->|"no"| R["Report score and<br>flagged count"]

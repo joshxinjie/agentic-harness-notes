@@ -937,7 +937,36 @@ This quiz runs across the whole course.
 
 ### Self-quiz answers
 
-*Answer coming in the next brief.*
+**1. Three levers against a growing input.**
+
+- Shape results at the source, so tools return less ([2.1](week-02-core-mechanics.md#21-context-window-as-working-memory), [4.4](week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci)).
+- Keep notes that carry the deciding number, and clear old tool results ([3.1](week-03-state-and-memory.md#31-short-term-vs-long-term-memory-scratchpads-conversation-state), [3.2](week-03-state-and-memory.md#32-context-management-summarisation-compaction-truncation)).
+- Send large dumps to a sub-agent ([3.6](week-03-state-and-memory.md#36-sub-agents-and-context-isolation)).
+
+Apply shaping first. To find out who lost the turn-2 fact, search the turn-6 request for it. If the fact isn't there, the harness dropped it. If it is there, the model missed it (context rot: attention gets worse as the context grows).
+
+**2. The computed 2.7.** Record the input `tool_use_id`s and the formula or code. The guard recomputes the value from the recorded results. (The note in [10.2](week-10-advanced-capabilities.md#102-code-execution-as-a-universal-tool) explains why the operation must also be one the harness has approved.) A schema checks shape, not truth. A judge approves a coherent story.
+
+**3. Verdict: block.** The confidence interval is about [+0.02, +0.14], but the regression task at 8/10 trips the per-task gate.
+
+- *Next two actions:* read both failing transcripts and sort each into harness bug, unfair task or agent behaviour; then fix it and re-run. Keep held-out sealed until a candidate is frozen.
+- *The ledger records:* the hash, predicted vs observed, "blocked: task R 8/10", and the next hypothesis.
+
+**4. Three questions decide it.**
+
+- Is there breadth, context pressure or a separate owner ([8.1](week-08-multi-agent-systems.md#81-orchestratorworker-pattern))?
+- Does the framework give your edge an attachment point ([9.4](week-09-frameworks-and-protocols.md#94-build-vs-framework))?
+- Does any agent belong to another team? Only then use A2A ([9.3](week-09-frameworks-and-protocols.md#93-agent-to-agent-protocols-and-interoperability)).
+
+The default to defend is one loop with skills and tools, a framework-free core, and MCP only for shared read-only tools.
+
+**5. The two proposals.**
+
+| | (a) Auto-file low-severity tickets | (b) Promote its own skills |
+|---|---|---|
+| Reversibility × blast radius | Compensable; shared internal | Reversible, but the blast radius is every later run |
+| Wall outside the agent's write path | Severity computed in code, a separate filer, and the provenance guard | `promote.py` and `evals/`; the agent only proposes |
+| Automatic revert | The confirmed rate of auto-filed tickets drops more than 10 points below human-approved ones, or any orphan or tamper flag | A per-hash regression in the nightly suite |
 
 ### Integrative exercise
 
@@ -956,7 +985,37 @@ Then write one paragraph: which three "Start here" principles carried over uncha
 
 ### Integrative answer
 
-*Answer coming in the next brief.*
+**Does the common case need an agent?** Mostly not. Most of "why did yesterday miss?" is a workflow. Code splits the portfolio error by site and hour into weather-forecast (NWP) error, curtailment, outages and model error, and precomputes the split each night. The agent handles only the follow-up questions that branch.
+
+**What you reuse:** the read-only tools through the `ops` MCP server, the provenance guard, and traces with the harness hash.
+
+**What changes because a person is waiting:**
+
+- a latency budget: stream the status, and answer in about 30 s;
+- a clarify tool instead of escalate;
+- session state;
+- entitlement checks per user on books (which trading positions each user may see).
+
+**`EFFECTS`.** Everything is read-only, so the approval gate goes. Provenance and quarantine stay.
+
+**Evals.**
+
+- A SimTrader with hidden facts (MWh vs imbalance cost), in terse and vague personas.
+- Should-not-answer tasks: price forecasts, and questions about other desks.
+- Code gates on the numbers.
+- Ship on pass^3, zero provenance violations and p90 latency.
+
+**In production,** the rates of corrections, rephrased questions and abandoned chats replace the morning reviewer.
+
+**Principles.** Three ideas transferred unchanged:
+
+- least autonomy;
+- walls in code, with provenance;
+- isolated pass^k evals with a ledger.
+
+One needed rethinking: "drafts by default". With no side effects, the human check moves into the answer itself, as citations and stated uncertainty.
+
+*Note (2026-12-19, PR #62 review):* this answer is partial. It does not give the ten-field brief (item 1), the coverage matrix (item 2) or the rollout stages (item 6), and its ship rule names pass^3 and p90 latency without thresholds. Write those parts yourself from [12.1](#121-capstone-brief) to [12.3](#123-design-the-evals).
 
 ### What comes next
 
@@ -967,7 +1026,7 @@ With this review, the course's knowledge base got a final consolidation:
 - a §13 line added to its course map;
 - the capstone reading list refreshed.
 
-From the brief of 14 Dec, the course switches to a continuing mode. Each weekday covers one notable recent development in agentic or harness engineering, explains it in terms of the knowledge base, and files it under §13 "Recent developments". Every 7th day is a review. The first of those briefs also carries the model answers to this quiz and the transfer exercise.
+From the brief of 14 Dec, the course switches to a continuing mode. Each weekday covers one notable recent development in agentic or harness engineering, explains it in terms of the knowledge base, and files it under §13 "Recent developments". Every 7th day is a review. Those lessons start in [Week 13](week-13-recent-developments.md).
 
 ### Sources
 

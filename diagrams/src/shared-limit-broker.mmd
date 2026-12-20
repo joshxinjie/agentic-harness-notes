@@ -1,0 +1,6 @@
+flowchart TD
+    W["Worker asks<br>for weather"] --> P{"Purpose, set by<br>the harness"}
+    P -->|"routine"| S["Saved snapshot<br>with as-of time"]
+    P -->|"urgent alert"| L{"Slot free in<br>live lane?"}
+    L -->|"yes"| V["Live vendor call"]
+    L -->|"no"| U["Unknown:<br>not ruled out"]
