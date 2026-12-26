@@ -1,0 +1,86 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-26",
+  "input_tokens": 852310,
+  "output_tokens": 4445,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "diagrams/src/harness-gain-medians.py",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-13-recent-developments.md",
+   "weeks/week-14-recent-developments-2.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 132471,
+  "pr": 64,
+  "review_number": 2,
+  "closing_review": false,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "006456ee60e28a86fd87cb775108358c8250592e"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "changes_needed",
+  "summary": "changes_needed\nThe model-B correction introduces stopping when an ordinary confidence interval becomes significant.\nThe 53% failure-rate bound needs its confidence convention stated.\nThe sign-test exercise uses a method the chapter never explains.\nValidation: 37 tests passed; link checker: bad 0. External sources unverified offline; diagram preview unavailable because Playwright is missing.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "major",
+    "area": "accuracy",
+    "checklist_item": "A. Accuracy: experimental design and worked answers",
+    "title": "Use a prespecified stopping rule for the continuing model experiment",
+    "file": "weeks/week-13-recent-developments.md",
+    "line_start": 741,
+    "line_end": 741,
+    "claim": "The correction recommends continuing randomisation until the interval clears zero. Repeatedly checking an ordinary fixed-sample 95% interval and stopping at significance invalidates its stated coverage. The alternative 'or your preregistered rule' still permits this stopping policy.",
+    "evidence": "The preceding note constructs ordinary intervals as estimate ± 1.96 × SE. In 20,000 null simulations using random.Random(6401), cumulative independent standard-normal increments and z = cumulative_sum / sqrt(k), the lower bound exceeded zero in 2.52% at the fixed final analysis, but in 13.73% at any of 30 analyses. This is a new issue in the correction, separate from the original uncertainty calculation.",
+    "proposed_change": "Replace the last sentence with: 'Keep randomising both factors until the prespecified sample size or a valid sequential stopping rule is reached.' Explain that repeatedly checking for an ordinary interval to clear zero is insufficient; use an appropriate sequential interval if continuous monitoring is intended.",
+    "verified_by": "ran_code",
+    "confidence": 0.99,
+    "related_decision": "PR64-F1"
+   },
+   {
+    "id": "F2",
+    "severity": "minor",
+    "area": "clarity",
+    "checklist_item": "Plain language: keep every number and caveat",
+    "title": "State the confidence convention behind the 53% bound",
+    "file": "weeks/week-13-recent-developments.md",
+    "line_start": 837,
+    "line_end": 837,
+    "claim": "The answer gives 53% as an upper bound without stating its confidence level or that it is one-sided. Nearby worked answers use two-sided 95% intervals, so readers cannot tell why this bound differs.",
+    "evidence": "For zero failures in four independent tasks, solving (1 − p)^4 = 0.05 gives an upper bound of approximately 53%. A two-sided 95% exact interval instead uses 0.025 and reaches approximately 60%.",
+    "proposed_change": "Add 'using a one-sided 95% exact upper bound' after 53%. If preserving the email wording, supply this qualification in a dated note.",
+    "verified_by": "read_docs",
+    "confidence": 0.99
+   },
+   {
+    "id": "F3",
+    "severity": "minor",
+    "area": "clarity",
+    "checklist_item": "Plain language: explain technical terms on first use in each chapter",
+    "title": "Explain the sign test before asking the reader to run it",
+    "file": "weeks/week-14-recent-developments-2.md",
+    "line_start": 84,
+    "line_end": 97,
+    "claim": "The exercise introduces a two-sided sign test without explaining the method, and the answer supplies only p-values. The reader cannot reproduce the requested calculation from the chapter.",
+    "evidence": "Line 84 first names the test; lines 95 and 97 report p ≈ 0.45 and p ≈ 0.61 without a calculation or definition. The new glossary entry provides the missing explanation about disagreements and fair coin flips, but the chapter does not link to it.",
+    "proposed_change": "Before the exercise, reuse the glossary's plain definition and explain how to obtain the two-sided probability from the fair-coin distribution over the disagreements. Show the calculation for 9 versus 6 in the worked answer.",
+    "verified_by": "read_docs",
+    "confidence": 1.0
+   }
+  ]
+ }
+}
