@@ -47,6 +47,8 @@ They also scored the ranking alone, with no language model. It named the right s
 
 **Why did good tools hurt a good model?** The ranking's top answer was wrong in 28 of the 47 cases. Over three repeats, that is 84 runs. gpt-5.4-mini went along with the wrong answer in 52 of them and corrected 17. The best local model corrected 12 of its 28 and never overturned a right answer.
 
+*Note (2026-12-26, PR #64 review):* the two counts use different bases. [The paper](https://arxiv.org/html/2612.24182v1) ran hosted models such as gpt-5.4-mini three times per case and local models once. So gpt-5.4-mini corrected 17 of 84 runs (20%), and the local model corrected 12 of 28 (43%). Compare the rates, not the counts, and remember that the local figure rests on a single run per case.
+
 So a tool that ranks causes passes its own mistakes on to the agent. Beating it means knowing when to disagree, and looking at the evidence was not enough. One model checked the data before all 26 of its overrides, and 20 of them were still wrong.
 
 ![What can happen when an agent sees a tool's ranked cause: if the ranking is right, the agent either agrees or overrides it, which does damage; if the ranking is wrong, the agent either corrects it, follows it and inherits the error, or picks a different wrong cause.](../diagrams/ranking-follow-or-correct.svg)
