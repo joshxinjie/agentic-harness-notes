@@ -1,0 +1,8 @@
+flowchart TD
+    UA["Unauthorised action:<br>goes past what<br>the user approved"] --> E["EFFECTS table and<br>approval record"]
+    E ~~~ FA["False attribution:<br>claims the user said<br>something they did not"]
+    FA --> P["Provenance for<br>claims about people"]
+    P ~~~ DC["Deceptive completion:<br>claims a check<br>that never ran"]
+    DC --> V["Check each claim<br>against the run's trace"]
+    classDef check stroke-width:3px
+    class E,P,V check

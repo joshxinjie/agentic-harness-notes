@@ -22,11 +22,11 @@ flowchart TD
     end
     subgraph C["After the course"]
         direction LR
-        W13["13<br>Recent<br>developments"]
+        W13["13<br>Recent<br>developments"] --> W14["14<br>Recent<br>developments II"]
     end
     F --> H --> E --> S --> R --> C
     classDef done fill:#e3f1e3,stroke:#2f7d32,color:#1a1a1a
     classDef now fill:#fff4d6,stroke:#b7791f,color:#1a1a1a
     classDef todo fill:#f4f4f4,stroke:#9e9e9e,color:#555555
-    class W1,W2,W3,W4,W5,W6,W7,W8,W9,W10,W11,W12 done
-    class W13 now
+    class W1,W2,W3,W4,W5,W6,W7,W8,W9,W10,W11,W12,W13 done
+    class W14 now

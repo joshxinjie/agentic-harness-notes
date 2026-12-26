@@ -16,7 +16,7 @@ Most examples use one running scenario: an agent that investigates forecast erro
 
 ## Contents
 
-![Course map: twelve weeks in five parts — foundations (1–3), harness engineering (4–5), evaluation (6–7), scaling up (8–10), and responsibility and capstone (11–12) — followed by recent developments (13).](diagrams/course-map.svg)
+![Course map: twelve weeks in five parts — foundations (1–3), harness engineering (4–5), evaluation (6–7), scaling up (8–10), and responsibility and capstone (11–12) — followed by recent developments (13–14).](diagrams/course-map.svg)
 
 *Figure: green weeks are done, amber is in progress, grey is still to come.*
 
@@ -34,7 +34,8 @@ Most examples use one running scenario: an agent that investigates forecast erro
 | 10 | [Advanced capabilities](weeks/week-10-advanced-capabilities.md) | Done |
 | 11 | [Safety, alignment and governance](weeks/week-11-safety-alignment-governance.md) | Done |
 | 12 | [Capstone](weeks/week-12-capstone.md) | Done |
-| 13 | [Recent developments](weeks/week-13-recent-developments.md) | In progress |
+| 13 | [Recent developments](weeks/week-13-recent-developments.md) | Done |
+| 14 | [Recent developments II](weeks/week-14-recent-developments-2.md) | In progress |
 
 Reference:
 
