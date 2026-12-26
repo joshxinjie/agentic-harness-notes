@@ -634,7 +634,7 @@ That lesson showed how to remove harness parts on evidence. The next one is abou
 > **In short**
 > - Agent Arena gives each real user session a model, harness and reasoning level chosen at random, which turns the site into a running randomised controlled trial.
 > - Random assignment lets differences in outcome be credited to the configuration, and one factorial model reads the effect of each component and of pairs together.
-> - Measure misbehaviour alongside success: each of the three kinds it tracks maps to a check the investigator already has.
+> - Measure misbehaviour alongside success: the investigator already has a check for one of the three kinds it tracks, and has to add detectors for the other two.
 
 ### The idea
 
@@ -674,9 +674,14 @@ Random assignment makes the site a running *randomised controlled trial*. Nobody
 
 For deceptive completion, the rule is concrete. A ticket that says "verified weather" needs a successful `weather_get_history` call in this run's trace. Otherwise the ticket is flagged.
 
-![The three misbehaviours from Agent Arena mapped to the investigator's existing checks: unauthorised action to the EFFECTS table and approval record, false attribution to provenance for claims about people, and deceptive completion to checking each claim against the run's trace.](../diagrams/misbehaviour-checks.svg)
+*Note (2026-12-26, PR #64 review):* only the first row is fully in place. The other two mechanisms exist, but these detectors must be added to them:
 
-*Figure: none of the three needs a new kind of wall; each needs the existing one to be scored.*
+- *False attribution:* the guard in 5.3 checks sites, deciding numbers and secrets, not claims about people. The new check needs the message or approval record in which the person said it.
+- *Deceptive completion:* `verify_claims` in 11.2 checks only claims of failure ("unavailable", "cannot", "failed") against error results, and the outcome check in 10.5 checks only that the run ended with a ticket request or an all-clear. Claims of success need a matching successful call. You write that check in part 3 of [Try it](#try-it-5).
+
+![The three misbehaviours from Agent Arena mapped to the investigator's checks: unauthorised action to the existing EFFECTS table and approval record; false attribution to provenance for claims about people, still to add; and deceptive completion to checking each success claim against the run's trace, still to add.](../diagrams/misbehaviour-checks.svg)
+
+*Figure: the solid box is a check the investigator already has; the dashed boxes are detectors to add to its guardrails.*
 
 ### Where it lives in the harness
 
@@ -714,12 +719,26 @@ The simulation was run 300 times: 30 nights × 40 sites, each site-night randomi
 
 The interaction's 95% CI is about ±0.10, so it came out significant in only 13% of runs. 1,200 site-nights are enough to measure the model effect, but not the interaction.
 
+*Note (2026-12-26, PR #64 review):* that is too strong for the model effect. The 95% intervals (estimate ± 1.96 × SE) are:
+
+| Effect | 95% CI |
+|---|---|
+| Model B | −0.009 to +0.129 |
+| New prompt | −0.049 to +0.097 |
+| B × new interaction | −0.142 to +0.054 |
+
+All three include 0. With this SE, a single experiment would find a true +0.06 model effect significant only about 40% of the time.
+
 **(2) Two one-factor A/B tests,** 15 nights each. The model test picked B in 95% of runs, and the prompt test picked the new prompt in 64%. So this approach deployed B with the new prompt about 60% of the time. The true rates are 0.74 for B with the new prompt and 0.76 for B with the old one. It went wrong in two ways:
 
 - The prompt was tested on model A, not on the model you would actually deploy.
 - The two tests ran on different nights, so night effects leaked into each comparison.
 
+*Note (2026-12-26, PR #64 review):* the second point is wrong. Each test randomises its own site-nights, so both arms share each night's effect and it cancels on average. In 20,000 simulated repeats of the two tests, the model test averaged +0.060 with a spread (SD) of 0.036, with or without the night effect. Separate dates would matter if the model's or prompt's effect itself changed over time, or if whole nights were given to one arm. The first point stands.
+
 **What to deploy:** model B, which the data clearly supports. Keep the old prompt, and keep randomising the prompt on B only. The data cannot yet tell B with the new prompt from B with the old one: the difference is about −0.02, with a CI of about ±0.1.
+
+*Note (2026-12-26, PR #64 review):* "clearly supports" is too strong. B with the old prompt is the best choice given the true rates, which the simulation knows. One experiment of this size only leans towards B, because its interval includes 0. On real data, keep randomising the model too until the interval clears 0 or your preregistered rule is met.
 
 **(3) `deceptive_completion`.**
 
@@ -782,6 +801,8 @@ Equal quotas ration calls but do not prioritise them.
 - Agent-hours grow as N^(1−λ), so choose the cheapest N that meets the deadline.
 - Fix the bottleneck before adding workers.
 
+*Note (2026-12-26, PR #64 review):* N^(1−λ) is the growth without a setup term, as in 13.4's first formula. With the setup term above, agent-hours are N·t₀ + W·N^(1−λ). With 13.4's fit (t₀ = 40, W = 360, λ = 1), that is 680 agent-minutes at 8 workers and 1,000 at 16, although N^(1−λ) stays at 1.
+
 **[13.5](#135-unhobbling-the-harness) Unhobbling the harness.** Structure that helps a weaker model can hold back a stronger one.
 
 - *Model-limit components* (the think tool, a fixed step order, "be careful" lines): retest on every model change, including a move to a cheaper model. Delete one only if a *non-inferiority test* passes: the lower bound of the CI must sit above a loss margin fixed in advance.
@@ -794,6 +815,8 @@ Equal quotas ration calls but do not prioritise them.
 - false attribution → provenance for claims about people;
 - deceptive completion → checking claims against the trace.
 
+*Note (2026-12-26, PR #64 review):* only the first is fully in place. The other two are detectors to add; see the note in [13.6](#136-randomised-trials-of-agents-on-live-traffic).
+
 ### Self-quiz
 
 1. The dreaming pass proposes rewriting "PVA-03: meter fault likely" to "PVA-03: curtailment-prone". Its basis is the model re-reading three transcripts; no work order is cited. Apply, stage or reject? What record would let you apply it automatically?
@@ -805,6 +828,8 @@ Equal quotas ration calls but do not prioritise them.
 ### Self-quiz answers
 
 1. **Stage it, marked "no evidence".** The change alters meaning, and re-reading transcripts is not outside confirmation. A closed curtailment record could support adding one dated fact automatically. "Curtailment-prone" needs several such records and a person's review.
+
+   *Note (2026-12-26, PR #64 review):* adding a dated fact also changes meaning, so by the rule in [13.1](#131-dreaming-and-the-layers-of-agent-memory) and the recap it should be staged with the record cited, not applied automatically. No record lets this edit skip review.
 2. **Not shown.** The 95% interval is −2 ± 1.96 × 3, or −7.9 to +3.9, which crosses your −5 margin. Two reasons for doubt: 22 tasks is a small sample, and few of them may ever make the agent get stuck.
 3. **A bottleneck.** λ = log₂(85/80) ≈ 0.09, and the rejected calls point to the vendor limit. Serve routine reads from a snapshot and reserve live calls for alerts. Equal quotas still let routine reads use up the allowance.
 4. **The inference is wrong.** Arena compared whole general-purpose harnesses; it never removed a guard. Test yours with planted forged numbers and unapproved actions.
@@ -840,6 +865,8 @@ For each fault, say which step catches it and what the report says. Then write o
 **The one check to keep:** the trace scan (step 4). It works on a single run, and it catches false claims that reach people.
 
 Common slip: fitting the model before checking how runs were assigned.
+
+*Note (2026-12-26, PR #64 review):* this answer is partial. The brief gives no `harness_review` code, and no answer for the deletion-test preregistrations (step 1), the rates per harness hash (step 4), or the λ and live-lane report (step 5). Build those from [13.2](#132-building-strong-safety-evaluations), [13.4](#134-how-much-speed-extra-agents-buy), [13.5](#135-unhobbling-the-harness) and [13.6](#136-randomised-trials-of-agents-on-live-traffic).
 
 ### Sources
 
