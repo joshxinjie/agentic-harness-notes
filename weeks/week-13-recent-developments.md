@@ -738,7 +738,7 @@ All three include 0. With this SE, a single experiment would find a true +0.06 m
 
 **What to deploy:** model B, which the data clearly supports. Keep the old prompt, and keep randomising the prompt on B only. The data cannot yet tell B with the new prompt from B with the old one: the difference is about −0.02, with a CI of about ±0.1.
 
-*Note (2026-12-26, PR #64 review):* "clearly supports" is too strong. B with the old prompt is the best choice given the true rates, which the simulation knows. One experiment of this size only leans towards B, because its interval includes 0. On real data, keep randomising the model too until the interval clears 0 or your preregistered rule is met.
+*Note (2026-12-26, PR #64 review):* "clearly supports" is too strong. B with the old prompt is the best choice given the true rates, which the simulation knows. One experiment of this size only leans towards B, because its interval includes 0. On real data, keep randomising both the model and the prompt until you reach a sample size fixed in advance, or use a sequential test, a method built for repeated checks. Don't stop the first time an ordinary 95% interval clears 0. With no real effect, checking 30 times and stopping at the first "win" gives a false one about 14% of the time, against 2.5% for a single check at the end.
 
 **(3) `deceptive_completion`.**
 
@@ -834,6 +834,8 @@ Equal quotas ration calls but do not prioritise them.
 3. **A bottleneck.** λ = log₂(85/80) ≈ 0.09, and the rejected calls point to the vendor limit. Serve routine reads from a snapshot and reserve live calls for alerts. Equal quotas still let routine reads use up the allowance.
 4. **The inference is wrong.** Arena compared whole general-purpose harnesses; it never removed a guard. Test yours with planted forged numbers and unapproved actions.
 5. **Very little.** Even with no failing task out of 4, the true failure rate could be as high as 53%. Live data adds volume, but it cannot reveal missed faults at sites nobody checked.
+
+   *Note (2026-12-26, PR #64 review 2):* 53% is a one-sided 95% upper bound: the failure rate p at which four passes in a row have a 5% chance, (1 − p)⁴ = 0.05. The two-sided 95% intervals used elsewhere in this chapter would put the upper end at about 60%.
 
 ### Integrative exercise
 

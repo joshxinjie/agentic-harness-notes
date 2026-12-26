@@ -80,6 +80,8 @@ There are 40 past incidents. A simple rule picks the right cause in 24. Your age
 - When the rule is right, the agent agrees 22 times and wrongly overrides it twice.
 - When the rule is wrong, the agent fixes it 5 times, follows the wrong answer 9 times, and picks a different wrong cause twice.
 
+Part 2 uses a *sign test*. It looks only at the cases where two versions disagree, and asks whether the split could come from fair coin flips. Add up the chance of a split at least as lopsided as yours, then double it, because either version could have been ahead (that is what "two-sided" means).
+
 1. Compute the agent's accuracy, its correction rate (fixes ÷ times the rule is wrong) and its damage rate (bad overrides ÷ times the rule is right). Is the agent worth running?
 2. A sandbox version gets 30 of 40. It alone is right on 9 incidents, and the tools version alone is right on 6. Run a two-sided sign test on those 15. Do you switch?
 3. Rewrite this tool output so the agent can question it: "Top cause: meter_fault (score 927)."
@@ -94,7 +96,7 @@ There are 40 past incidents. A simple rule picks the right cause in 24. Your age
 
 The agent's lead comes from 5 fixes against 2 bad overrides, and a sign test on 5 against 2 gives p ≈ 0.45. It looks promising, but 40 incidents do not prove that it beats the rule.
 
-**(2) The sign test.** 9 against 6 gives p ≈ 0.61. Don't switch. This doesn't show the two are equal, only that the test can't separate them.
+**(2) The sign test.** With 15 fair coin flips, the chance of 9 or more heads is 9,949 / 32,768 ≈ 0.304. Doubled, 9 against 6 gives p ≈ 0.61. Don't switch. This doesn't show the two are equal, only that the test can't separate them.
 
 **(3) A tool output the agent can question,** for example:
 
