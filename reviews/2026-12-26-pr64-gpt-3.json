@@ -1,0 +1,39 @@
+{
+ "meta": {
+  "reviewer": "gpt",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "scope": "pr",
+  "date": "2026-12-26",
+  "input_tokens": 495527,
+  "output_tokens": 986,
+  "attempts": 1,
+  "context_files": [
+   "PULL REQUEST",
+   "DIFF",
+   "reviews/decisions.md",
+   "STYLE.md",
+   "README.md",
+   "CHANGELOG.md",
+   "diagrams/src/harness-gain-medians.py",
+   "glossary.md",
+   "reading-list.md",
+   "weeks/week-13-recent-developments.md",
+   "weeks/week-14-recent-developments-2.md"
+  ],
+  "context_dropped": [],
+  "context_tokens_est": 133435,
+  "pr": 64,
+  "review_number": 3,
+  "closing_review": true,
+  "harness": "55de727d20f5f127cb8be0afaaded7e8bb46818a",
+  "commit": "28a4475eccea6473fae344b13a0a36d07cf8b93c"
+ },
+ "review": {
+  "schema_version": 1,
+  "scope": "pr",
+  "verdict": "approve",
+  "summary": "approve\nAll 10 earlier findings are addressed in the current files.\nNo new reportable regressions found in this closing review.\nValidation: 37 tests passed; link checker: bad 0. Confidence bounds, intervals and sign-test arithmetic checked. External sources remain unverified offline.",
+  "findings": []
+ }
+}
