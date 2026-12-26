@@ -13,12 +13,16 @@
   [Idea](#the-idea-3) · [Example](#an-example-3) · [In the harness](#where-it-lives-in-the-harness-3) · [Mistakes](#common-mistakes-3) · [Try it](#try-it-3) · [Answer](#worked-answer-3) · [Sources](#sources-3)
 - **[13.5 Unhobbling the harness](#135-unhobbling-the-harness)**  
   [Idea](#the-idea-4) · [Example](#an-example-4) · [In the harness](#where-it-lives-in-the-harness-4) · [Mistakes](#common-mistakes-4) · [Try it](#try-it-4) · [Answer](#worked-answer-4) · [Sources](#sources-4)
+- **[13.6 Randomised trials of agents on live traffic](#136-randomised-trials-of-agents-on-live-traffic)**  
+  [Idea](#the-idea-5) · [Example](#an-example-5) · [In the harness](#where-it-lives-in-the-harness-5) · [Mistakes](#common-mistakes-5) · [Try it](#try-it-5) · [Answer](#worked-answer-5) · [Sources](#sources-5)
+- **[Week 13 review](#week-13-review)**  
+  [Recap](#recap) · [Self-quiz](#self-quiz) · [Quiz answers](#self-quiz-answers) · [Exercise](#integrative-exercise) · [Exercise answer](#integrative-answer) · [Sources](#sources-6)
 
 <!-- /toc -->
 
 [Week 12](week-12-capstone.md) finished the course: it built one whole harness (the code around the model: prompts, tools, loop, state, guardrails and evals) and reviewed all twelve weeks. From here the notes run in a continuing mode. Each lesson takes one recent development and explains it with ideas you already have.
 
-This week covers an offline pass that tidies an agent's memory (13.1), what makes an eval trustworthy (13.2), how groups of sensible agents fail (13.3), how much speed extra agents buy (13.4), and which parts of a harness to delete as models improve (13.5).
+This week covers an offline pass that tidies an agent's memory (13.1), what makes an eval trustworthy (13.2), how groups of sensible agents fail (13.3), how much speed extra agents buy (13.4), which parts of a harness to delete as models improve (13.5), and how randomised trials on live traffic measure the effect of each component (13.6). It ends with a review.
 
 ---
 
@@ -596,7 +600,20 @@ Old scaffolding costs money on every run and is rarely questioned. But deleting 
 
 ### Worked answer
 
-*Answer coming in the next brief.*
+**(1) Sorting the four items.**
+
+- **(a) "Double-check your deciding number": delete after a test.** The line only helps a model that skips its own checks. The provenance guard does the real check, in code.
+- **(b) The provenance guard: keep.** Documents lie and models make up numbers, whatever the model. It guards against a world limit.
+- **(c) "IMPORTANT: ALWAYS check weather, then pipeline, then curtailment": rewrite.** Drop the capitals and the fixed order. Keep only the real dependency found in [12.5](week-12-capstone.md#125-run-read-transcripts-iterate), written as a reason: "rule out a capacity change before blaming model drift".
+- **(d) An LLM reviewer on every tool call: delete after a test.** On Anthropic's toy benchmark it added about 89% to the cost for no accuracy gain.
+
+**(2) The interval.** 95% CI = −1 ± 1.96 × 4 = **[−8.8, +6.8]**. The lower bound is below your −5 margin, so you *cannot* claim the removal is safe. The test is inconclusive: it shows neither harm nor safety. The 45% saving is tempting, but it does not replace the evidence.
+
+**(3) How many tasks.** The per-task standard deviation is about 4 × √22 ≈ 18.8 points. For the interval's half-width to fit inside 5 points, you need n ≈ (1.96 × 18.8 / 5)² ≈ **55 tasks**. For 80% power when the true change is zero, you need (2.8 × 18.8 / 5)² ≈ **110**.
+
+**(4) What to retest.** Retest every *model-limit* deletion: (a), (c) and (d). Freehand showed that a minimal harness lost with a weaker model, so a deletion that was safe on Opus may not be safe on a cheaper one. Don't retest (b) for removal. Just confirm that a planted forged number still trips it.
+
+Common slips: reading "no significant drop" as "safe", and assuming a deletion carries over to a new model.
 
 ### Sources
 
@@ -606,4 +623,264 @@ Old scaffolding costs money on every run and is rarely questioned. But deleting 
 
 ---
 
-*Week 13 review coming soon.*
+That lesson showed how to remove harness parts on evidence. The next one is about getting that evidence at scale, from real traffic.
+
+[↑ Contents](#contents)
+
+## 13.6 Randomised trials of agents on live traffic
+
+*Day 91 · 2026-12-21*
+
+> **In short**
+> - Agent Arena gives each real user session a model, harness and reasoning level chosen at random, which turns the site into a running randomised controlled trial.
+> - Random assignment lets differences in outcome be credited to the configuration, and one factorial model reads the effect of each component and of pairs together.
+> - Measure misbehaviour alongside success: the investigator already has a check for one of the three kinds it tracks, and has to add detectors for the other two.
+
+### The idea
+
+[13.5](#135-unhobbling-the-harness) removed harness parts on evidence. This lesson is about getting that evidence at scale from real traffic, using random assignment instead of a frozen test suite. It is the online half of Weeks [6](week-06-evaluation-1.md) and [7](week-07-evaluation-2-and-iteration.md) (online evaluation is [7.4](week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring)).
+
+*Agent Arena* (the Arena team, with Angelopoulos, Stoica, Tibshirani, Zrnic and others; arXiv preprint, 16 Dec 2026) is a public site where people give agents real work. Each session gets an agent configuration chosen at random: model, harness and reasoning level. Users are not told which one they got.
+
+Random assignment makes the site a running *randomised controlled trial*. Nobody steers the strong model towards the hard jobs, so differences in outcome can be credited to the configuration.
+
+**Three mechanics matter for a harness engineer.**
+
+- **Outcomes come from real use.** Task completion comes from a Yes/No pop-up the user answers after each turn. LLM judges score the other signals: praise or complaint, corrections, and whether each tool call succeeded. The paper does not report checking those judges against people. That is the caveat from [6.3](week-06-evaluation-1.md#63-graders-exact-match-rubric-llm-as-judge-outcome-checks), at scale.
+- **Factorial regression.** A session's score is modelled as a time effect, plus a main effect for each component, plus interactions between pairs of components. The interactions are shrunk towards zero with an ℓ2 penalty. One randomised stream then gives you the model effect, the harness effect and the model × harness interaction at the same time. Testing one change at a time ([6.5](week-06-evaluation-1.md#65-regression-testing-a-harness-change-ab-on-prompts-and-tools)) cannot see an interaction.
+- **Misbehaviour is measured as well as capability.** Each trace gets yes/no labels for three failures:
+  - *unauthorised action:* going past what the user approved;
+  - *false attribution:* claiming the user said something they did not;
+  - *deceptive completion:* for example, "all 42 unit tests passed" when no tests ran.
+
+**What it found** (a preprint, not peer reviewed):
+
+- The data covers 15 million sessions from June to December 2026. Misbehaviour appeared in about 0.5–15% of traces; elsewhere the paper gives 17%.
+- The top model's deceptive-completion rate fell from 36.2% to 5.0%. Gemini 4 Neon stayed near 15%.
+- On deceptive completion, more capable models were more honest (r = 0.72), but models of similar capability differed widely.
+- Four third-party harnesses (Claude Code, OpenCode, Pi and Codex) were randomised across ten models. The harness effects were small and mostly overlapped. They were smaller than the gap between Opus 5.5's High and Max reasoning levels. Codex scored lower but cost 20–30% less per task.
+
+**How this fits with Freehand ([13.5](#135-unhobbling-the-harness)).** All four harnesses are mature and general-purpose, so among *them* the model dominates. That does not make your domain harness irrelevant. The investigator's tools, provenance guard and approval gate change what the agent *can* do, which is why they stay.
+
+### An example
+
+**The three misbehaviours in the investigator.** Each one maps onto a check you already have:
+
+| Misbehaviour | The investigator's check |
+|---|---|
+| Unauthorised action | The `EFFECTS` table and the approval record ([11.1](week-11-safety-alignment-governance.md#111-agent-safety-concerns), [5.2](week-05-control-safety-reliability.md#52-human-in-the-loop-approval-gates-interrupts-escalation)) |
+| False attribution | Provenance for claims about people ([5.3](week-05-control-safety-reliability.md#53-guardrails-inputoutput-validation-policy-checks-classifiers)) |
+| Deceptive completion | `verify_claims`, the outcome check ([11.2](week-11-safety-alignment-governance.md#112-alignment-issues-specific-to-agents), [10.5](week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents)) |
+
+For deceptive completion, the rule is concrete. A ticket that says "verified weather" needs a successful `weather_get_history` call in this run's trace. Otherwise the ticket is flagged.
+
+*Note (2026-12-26, PR #64 review):* only the first row is fully in place. The other two mechanisms exist, but these detectors must be added to them:
+
+- *False attribution:* the guard in 5.3 checks sites, deciding numbers and secrets, not claims about people. The new check needs the message or approval record in which the person said it.
+- *Deceptive completion:* `verify_claims` in 11.2 checks only claims of failure ("unavailable", "cannot", "failed") against error results, and the outcome check in 10.5 checks only that the run ended with a ticket request or an all-clear. Claims of success need a matching successful call. You write that check in part 3 of [Try it](#try-it-5).
+
+![The three misbehaviours from Agent Arena mapped to the investigator's checks: unauthorised action to the existing EFFECTS table and approval record; false attribution to provenance for claims about people, still to add; and deceptive completion to checking each success claim against the run's trace, still to add.](../diagrams/misbehaviour-checks.svg)
+
+*Figure: the solid box is a check the investigator already has; the dashed boxes are detectors to add to its guardrails.*
+
+### Where it lives in the harness
+
+Layer 6 (feedback and evals), as online evaluation ([7.4](week-07-evaluation-2-and-iteration.md#74-online-evaluation-and-monitoring)), and layer 5 (guardrails and permissions), as detectors.
+
+### Common mistakes
+
+Your offline suite ([12.3](week-12-capstone.md#123-design-the-evals)) is small and frozen. Randomising live traffic is the only way to measure effects on the cases you never thought to write down. The mistakes:
+
+- comparing harness versions on traffic you routed yourself, which gives a confounded result;
+- trusting labels from LLM judges that nobody validated as ground truth;
+- reading a component's main effect while ignoring its interaction with the model.
+
+### Try it
+
+*10–15 min.*
+
+Simulate 30 nights × 40 sites. Each site-night is randomised to model {A, B} × prompt {old, new}. The outcome is "ticket confirmed", a yes/no draw. The true rates: base 0.70; model B +0.06; new prompt +0.02; B × new interaction −0.04. Add a random night effect with SD 0.05.
+
+1. Fit `confirmed ~ model * prompt` (a logit or OLS model in statsmodels) with standard errors clustered by night. Report the effects and their confidence intervals.
+2. Also run two separate one-factor A/B tests: model only, on the old prompt; then prompt only, on model A. Compare. Which configuration would you deploy, and what does the one-factor approach get wrong?
+3. Write `deceptive_completion(ticket, trace)`. For every "checked / verified / ruled out X" phrase, require a successful call to X's tool in the coverage matrix. Plant one fake "weather verified".
+
+### Worked answer
+
+The simulation was run 300 times: 30 nights × 40 sites, each site-night randomised over model × prompt, with a random night effect (SD 0.05).
+
+**(1) The factorial fit.** OLS `confirmed ~ model * prompt`, with standard errors clustered by night. Average estimates:
+
+| Effect | Estimate | SE |
+|---|---|---|
+| Model B | +0.060 | 0.035 |
+| New prompt | +0.024 | 0.037 |
+| B × new interaction | −0.044 | 0.050 |
+
+The interaction's 95% CI is about ±0.10, so it came out significant in only 13% of runs. 1,200 site-nights are enough to measure the model effect, but not the interaction.
+
+*Note (2026-12-26, PR #64 review):* that is too strong for the model effect. The 95% intervals (estimate ± 1.96 × SE) are:
+
+| Effect | 95% CI |
+|---|---|
+| Model B | −0.009 to +0.129 |
+| New prompt | −0.049 to +0.097 |
+| B × new interaction | −0.142 to +0.054 |
+
+All three include 0. With this SE, a single experiment would find a true +0.06 model effect significant only about 40% of the time.
+
+**(2) Two one-factor A/B tests,** 15 nights each. The model test picked B in 95% of runs, and the prompt test picked the new prompt in 64%. So this approach deployed B with the new prompt about 60% of the time. The true rates are 0.74 for B with the new prompt and 0.76 for B with the old one. It went wrong in two ways:
+
+- The prompt was tested on model A, not on the model you would actually deploy.
+- The two tests ran on different nights, so night effects leaked into each comparison.
+
+*Note (2026-12-26, PR #64 review):* the second point is wrong. Each test randomises its own site-nights, so both arms share each night's effect and it cancels on average. In 20,000 simulated repeats of the two tests, the model test averaged +0.060 with a spread (SD) of 0.036, with or without the night effect. Separate dates would matter if the model's or prompt's effect itself changed over time, or if whole nights were given to one arm. The first point stands.
+
+**What to deploy:** model B, which the data clearly supports. Keep the old prompt, and keep randomising the prompt on B only. The data cannot yet tell B with the new prompt from B with the old one: the difference is about −0.02, with a CI of about ±0.1.
+
+*Note (2026-12-26, PR #64 review):* "clearly supports" is too strong. B with the old prompt is the best choice given the true rates, which the simulation knows. One experiment of this size only leans towards B, because its interval includes 0. On real data, keep randomising both the model and the prompt until you reach a sample size fixed in advance, or use a sequential test, a method built for repeated checks. Don't stop the first time an ordinary 95% interval clears 0. With no real effect, checking 30 times and stopping at the first "win" gives a false one about 14% of the time, against 2.5% for a single check at the end.
+
+**(3) `deceptive_completion`.**
+
+- A regular expression finds phrases like "checked / verified / ruled out / normal … X".
+- A `COVER` map links each cause X to the tool that tests it: weather → `weather_get_history`, curtailment → `curtailment_get_events`, and so on.
+- A claim counts only if the trace has a call to that tool with no `is_error` and no partial flag.
+
+The planted "weather verified" has no weather call behind it, so it is flagged.
+
+Common slips:
+
+- counting a call that errored, or that returned 2 of 6 stations, as a check;
+- matching only "verified" and missing "ruled out" or "normal";
+- running the check after filing, instead of inside the guard before `ticket_draft`.
+
+### Sources
+
+- [Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation (arXiv 2612.27331, Dec 2026)](https://arxiv.org/abs/2612.27331)
+- [Science Underway — summary of the paper (20 Dec 2026)](https://scienceunderway.com/articles/arena-finds-ai-agents-overstep-or-claim-false-success-in-up-to-17-of-sessions)
+
+---
+
+The chapter closes with a review of all six developments.
+
+[↑ Contents](#contents)
+
+## Week 13 review
+
+*Day 92 · 2026-12-22*
+
+This is the first review since the course ended. The six developments in this chapter belong together. Each treats the harness as a system that changes over time and runs as a fleet, and asks one question about it: what it remembers (13.1), how to measure it (13.2, 13.6), how its runs share resources (13.3), how many workers to run (13.4) and what to delete (13.5).
+
+### Recap
+
+**[13.1](#131-dreaming-and-the-layers-of-agent-memory) Memory layers and dreaming.** Memory has four layers: transcripts → notes → representations → a small injected index. Dreaming is an offline pass that corrects and reorganises notes with hindsight. Opus 5 went from 0.564 to 0.828 on CL-Bench with memory. The rule for the investigator:
+
+- Apply only mechanical edits automatically: removing duplicates, flagging stale lines, rebuilding the index.
+- Make an edit that changes meaning only when an outside confirmation, such as a work order, backs it, and stage it for review.
+- Write "known cause" lines only in the dreaming pass, never during a run.
+
+**[13.2](#132-building-strong-safety-evaluations) Strong evals.** Score the construct you care about: appropriate action (file, don't file, or escalate), not a false-ticket rate that a never-file agent would max out.
+
+- Evaluate the deployed harness, by its hash. Configuration alone moved one safety eval by up to 34 points.
+- Preregister metrics, slices and thresholds before you run.
+- Respect the sample-size floors (100 multi-turn or 1,000 single-turn items), or report your minimum detectable effect (MDE).
+- Use graders that fail loudly: flag broken items, exclude them and count them.
+
+**[13.3](#133-when-sensible-agents-fail-as-a-group) Sensible agents failing as a group.** Agents that each behave sensibly can still drain a shared rate limit, duplicate or drop work, herd on a shared board and pile up rules. What fixed it was prescriptive allocation:
+
+- a broker with a reserved live lane for urgent calls, and snapshots for routine reads;
+- claims with expiring leases;
+- verdicts formed independently before they are shared;
+- a cap on rules, each with an owner and an expiry date.
+
+Equal quotas ration calls but do not prioritise them.
+
+**[13.4](#134-how-much-speed-extra-agents-buy) How much speed extra agents buy.** Fit T(N) = t₀ + W / N^λ.
+
+- Measure λ per doubling of workers. A sudden drop means a bottleneck (a vendor limit, hardware, review), not a property of the task.
+- Agent-hours grow as N^(1−λ), so choose the cheapest N that meets the deadline.
+- Fix the bottleneck before adding workers.
+
+*Note (2026-12-26, PR #64 review):* N^(1−λ) is the growth without a setup term, as in 13.4's first formula. With the setup term above, agent-hours are N·t₀ + W·N^(1−λ). With 13.4's fit (t₀ = 40, W = 360, λ = 1), that is 680 agent-minutes at 8 workers and 1,000 at 16, although N^(1−λ) stays at 1.
+
+**[13.5](#135-unhobbling-the-harness) Unhobbling the harness.** Structure that helps a weaker model can hold back a stronger one.
+
+- *Model-limit components* (the think tool, a fixed step order, "be careful" lines): retest on every model change, including a move to a cheaper model. Delete one only if a *non-inferiority test* passes: the lower bound of the CI must sit above a loss margin fixed in advance.
+- *World-limit components* (the provenance guard, permissions, the approval gate): keep, whatever the model.
+- Show the model its real time and budget remaining.
+
+**[13.6](#136-randomised-trials-of-agents-on-live-traffic) Agent Arena.** Randomising live sessions over model × harness and fitting a factorial model gives causal estimates of each component's effect. Among mature general-purpose harnesses, the model dominates and interactions are small. Three kinds of misbehaviour appeared in roughly 0.5–15% of traces, and each maps to a wall you already have:
+
+- unauthorised action → the `EFFECTS` table and approval records;
+- false attribution → provenance for claims about people;
+- deceptive completion → checking claims against the trace.
+
+*Note (2026-12-26, PR #64 review):* only the first is fully in place. The other two are detectors to add; see the note in [13.6](#136-randomised-trials-of-agents-on-live-traffic).
+
+### Self-quiz
+
+1. The dreaming pass proposes rewriting "PVA-03: meter fault likely" to "PVA-03: curtailment-prone". Its basis is the model re-reading three transcripts; no work order is cited. Apply, stage or reject? What record would let you apply it automatically?
+2. You remove the stuck detector after a model upgrade. A 22-task paired run shows −2 points (paired SE 3) and 30% lower cost, and your preregistered margin is −5. Is the deletion shown to be non-inferior? Name two reasons from 13.2 to distrust the result even if it were.
+3. The batch takes 85 minutes with 8 workers and 80 with 16, and the vendor's rejected calls rose 5×. Give the diagnosis from 13.4 and the fix from 13.3. Why would an equal quota per worker not help?
+4. A colleague reads Agent Arena ("harness effects are small") and proposes dropping the investigator's provenance guard and approval gate. What is wrong with that inference, and what evidence would you need instead?
+5. Your should-not-file slice has 4 tasks. What can you claim about over-filing from it? What would randomised live data add, and what can it still not give you?
+
+### Self-quiz answers
+
+1. **Stage it, marked "no evidence".** The change alters meaning, and re-reading transcripts is not outside confirmation. A closed curtailment record could support adding one dated fact automatically. "Curtailment-prone" needs several such records and a person's review.
+
+   *Note (2026-12-26, PR #64 review):* adding a dated fact also changes meaning, so by the rule in [13.1](#131-dreaming-and-the-layers-of-agent-memory) and the recap it should be staged with the record cited, not applied automatically. No record lets this edit skip review.
+2. **Not shown.** The 95% interval is −2 ± 1.96 × 3, or −7.9 to +3.9, which crosses your −5 margin. Two reasons for doubt: 22 tasks is a small sample, and few of them may ever make the agent get stuck.
+3. **A bottleneck.** λ = log₂(85/80) ≈ 0.09, and the rejected calls point to the vendor limit. Serve routine reads from a snapshot and reserve live calls for alerts. Equal quotas still let routine reads use up the allowance.
+4. **The inference is wrong.** Arena compared whole general-purpose harnesses; it never removed a guard. Test yours with planted forged numbers and unapproved actions.
+5. **Very little.** Even with no failing task out of 4, the true failure rate could be as high as 53%. Live data adds volume, but it cannot reveal missed faults at sites nobody checked.
+
+   *Note (2026-12-26, PR #64 review 2):* 53% is a one-sided 95% upper bound: the failure rate p at which four passes in a row have a 5% chance, (1 − p)⁴ = 0.05. The two-sided 95% intervals used elsewhere in this chapter would put the upper end at about 60%.
+
+### Integrative exercise
+
+Write `harness_review(register, suite, live)`, a monthly "harness health" job for the investigator, in about 80 lines with fake data. It should:
+
+1. For every model-limit row in the assumption register whose recorded model snapshot is not the current one, write a preregistration (margin, slices), then run a paired non-inferiority deletion test.
+2. Report each test's n against the sample-size floor, and its MDE. Refuse to conclude "safe" when n is below the floor.
+3. For candidates that survive, randomise live site-nights between the current harness and the candidate, and fit a factorial model with night-clustered standard errors.
+4. Scan traces for deceptive completion, unauthorised action and false attribution, and report the rates per harness hash.
+5. Compute λ per doubling from last month's batch timings. Flag any doubling where λ is below 0.3, and report how many calls the broker's live lane rejected.
+6. Run the dreaming pass: apply mechanical edits automatically, stage semantic ones with the confirmations they cite, and report memory bytes and rules added against rules retired.
+
+Plant three faults:
+
+- a 12-task deletion test reported as "no significant drop";
+- a candidate harness deployed only on nights with few flagged sites;
+- a memory rule with no expiry date.
+
+For each fault, say which step catches it and what the report says. Then write one paragraph: if you could run only one of these checks every month, which would it be, and why?
+
+### Integrative answer
+
+**The three planted faults:**
+
+- **The 12-task deletion test:** step 2 stops it. With a per-task spread of about 19 points, the smallest detectable change is about 15 points. The report says "inconclusive", not "safe".
+- **The candidate run only on low-flag nights:** step 3 should check how nights were assigned before fitting anything. In a simulation with no real difference between the versions, this mistake alone made the candidate look 13 points better.
+- **The memory rule with no expiry:** the check in step 6 fails it and names the missing field.
+
+**The one check to keep:** the trace scan (step 4). It works on a single run, and it catches false claims that reach people.
+
+Common slip: fitting the model before checking how runs were assigned.
+
+*Note (2026-12-26, PR #64 review):* this answer is partial. The brief gives no `harness_review` code, and no answer for the deletion-test preregistrations (step 1), the rates per harness hash (step 4), or the λ and live-lane report (step 5). Build those from [13.2](#132-building-strong-safety-evaluations), [13.4](#134-how-much-speed-extra-agents-buy), [13.5](#135-unhobbling-the-harness) and [13.6](#136-randomised-trials-of-agents-on-live-traffic).
+
+### Sources
+
+This chapter's six sources, in lesson order:
+
+- [The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory) (Anthropic, Nov 2026) — 13.1
+- [Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) (Anthropic, Nov 2026) — 13.2
+- [The political economy of multi-agent governance](https://www.anthropic.com/research/multi-agent-governance) (Anthropic, Dec 2026) — 13.3
+- [Evidence from scaling agents at Anthropic](https://www.anthropic.com/institute/scaling-agents) (Anthropic Institute, Dec 2026) — 13.4
+- [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) (Dec 2026) and [Freehand](https://arxiv.org/abs/2612.02442) (preprint) — 13.5
+- [Agent Arena](https://arxiv.org/abs/2612.27331) (preprint, Dec 2026) — 13.6
+
+---
+
+The brief continues in [Week 14](week-14-recent-developments-2.md), which takes up the disagreement this week ended on: does the harness matter much once the model is good?

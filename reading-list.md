@@ -251,6 +251,16 @@ Every source the notes use, grouped by the week that relies on it. Each source a
 - [Lance Martin — Unhobbling agent harnesses (8 Dec 2026)](https://claude.dev/blog/unhobbling-agent-harnesses/) — Which harness habits can hold newer models back, with measured costs from a toy agent. Used in 13.5.
 - [Zeng et al. — Freehand: The Bitter Lesson Comes to Agent Harnesses (preprint, Dec 2026)](https://arxiv.org/abs/2612.02442) — A minimal harness that beat Claude Code with one model and lost to it with another. Used in 13.5.
 - [The New Stack — report on both 13.5 pieces (8 Dec 2026)](https://thenewstack.io/anthropic-claude-harness-audit/) — A news report on the harness audit and Freehand. Used in 13.5.
+- [Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation (arXiv 2612.27331, Dec 2026)](https://arxiv.org/abs/2612.27331) — Randomised trials of models, harnesses and reasoning levels on live traffic, with misbehaviour rates. Used in 13.6.
+- [Science Underway — summary of Agent Arena (20 Dec 2026)](https://scienceunderway.com/articles/arena-finds-ai-agents-overstep-or-claim-false-success-in-up-to-17-of-sessions) — A short news summary of the paper's misbehaviour findings. Used in 13.6.
+
+## Week 14 — Recent developments II
+
+- [Husom et al. — Harness Matters: Code Execution versus Analytical Tools for Agentic Root Cause Analysis (preprint, 15 Dec 2026)](https://arxiv.org/abs/2612.24182) — Whether the model or the tools should do the analysis, measured across 30 models. Used in 13.8.
+- [Meng et al. — ASSAY: Testing Harness Edits Where the Agent Fails (preprint, 10 Dec 2026)](https://arxiv.org/abs/2612.17171) — Test a harness edit by replaying runs to where it fires and comparing with and without it. Used in 13.9.
+- [ASSAY code (linked from the paper)](https://github.com/ymeng3/assay) — The authors' code; not run for these notes. Used in 13.9.
+- [Radwan, Vasilakos and Raza — Harness-Aware Evaluation of LLM Agents (preprint, version 2, Dec 2026)](https://www.preprints.org/manuscript/202609.2140) — A review of 231 studies on how much model and harness changes buy. Used in 13.10.
+- [Harness-Aware Evaluation — project page (Vector Institute)](https://vectorinstitute.github.io/harness-aware-evaluation/) — The review's project page. Used in 13.10.
 
 ## Playbook — Scaling pull requests with coding agents
 
