@@ -1,0 +1,9 @@
+flowchart LR
+    Q{"Is the tool's<br>top cause right?"}
+    Q -->|"right"| A["Agent agrees:<br>right answer"]
+    Q -->|"right"| D["Agent overrides:<br>damage"]
+    Q -->|"wrong"| C["Agent corrects it:<br>a fix"]
+    Q -->|"wrong"| F["Agent follows it:<br>inherits the error"]
+    Q -->|"wrong"| O["Agent picks another<br>wrong cause"]
+    classDef bad stroke-dasharray: 5 3
+    class D,F,O bad

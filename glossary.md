@@ -36,6 +36,9 @@ For each step in a team's workflow, a record of the agent's role (none / assista
 **Agent**  
 A system where the LLM directs its own process and decides which tools to use. Willison's short version: "an LLM agent runs tools in a loop to achieve a goal". It breaks down as *model(s) + harness*. See [1.1](weeks/week-01-what-an-agent-is.md#11-llm-call-vs-workflow-vs-agent).
 
+**Agent Arena**  
+A public site where people give agents real work, and each session gets a model, harness and reasoning level chosen at random. That makes it a running randomised controlled trial; a Dec 2026 preprint reports on 15 million sessions. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
+
 **Agent Server (LangGraph)**  
 LangGraph's deployment architecture: stateless API servers behind a load balancer, queue workers that run several runs each (10 by default), Postgres for durable state and exactly-once per run attempt, and Redis for short-lived signals. A sweeper requeues stalled runs every 2 minutes, so side-effect tools still need the done set. See [9.6](weeks/week-09-frameworks-and-protocols.md#96-deploying-an-agent).
 
@@ -104,6 +107,9 @@ A pause the harness triggers before a chosen tool call runs. The person approves
 
 **As-of leakage check**  
 A deterministic test for a forecasting feature: compute it on data truncated at the issue time (filtering on when each row arrived, `available_at`, not the time it describes) and again on all the data. If the values for the target hours differ, the feature used future data. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
+
+**ASSAY**  
+A method from a Dec 2026 preprint for testing a harness edit. Write the edit as a trigger plus an action, replay runs to where the trigger fires, continue with and without the edit, and admit it on unseen tasks if rescues clearly outnumber regressions. See [13.9](weeks/week-14-recent-developments-2.md#139-test-a-harness-edit-where-it-acts).
 
 **Assumption register**  
 A table with one row per harness component: the model limitation it assumes, the ablation that would retire it, and whether it is a model-limit or a world-limit. See [7.6](weeks/week-07-evaluation-2-and-iteration.md#76-case-study-how-labs-iterate-on-coding-agent-harnesses).
@@ -333,6 +339,9 @@ The docs' warning for both CLAUDE.md and auto memory: they change behaviour but 
 **Contextual retrieval**  
 Anthropic's preparation step (Sep 2024): a model writes 50–100 tokens of context for each chunk ("situate this chunk within the overall document"), added to the chunk before embedding and BM25 indexing. 35% fewer retrieval failures alone, 49% with BM25, 67% with a reranker (top-20 failure rate 5.7% → 1.9%). See [3.3](weeks/week-03-state-and-memory.md#33-retrieval-for-agents-rag-vs-agentic-search).
 
+**Correction rate and damage rate**  
+Two rates for an agent that sees a tool's ranked answer. The correction rate is its fixes divided by the times the tool is wrong; the damage rate is its bad overrides divided by the times the tool is right. See [13.8](weeks/week-14-recent-developments-2.md#138-analysis-tools-or-a-code-sandbox).
+
 **Cost / wall-clock budget**  
 The same idea in dollars or seconds: Agent SDK `max_budget_usd` (covers subagents); mini-swe-agent `cost_limit` / `wall_time_limit_seconds` (raising `LimitsExceeded` / `TimeExceeded`, which the run loop turns into an exit message). See [2.5](weeks/week-02-core-mechanics.md#25-stopping-conditions-step-budgets-and-loop-detection).
 
@@ -362,6 +371,9 @@ A system that keeps an archive of agent variants; a model rewrites a variant's c
 
 **Data leakage (ML)**  
 The ML version of reward hacking: the validation score rises because information from the future or from the test set got into training. With MLE-STAR's leakage checker removed, validation accuracy rose while test accuracy fell. See [10.6](weeks/week-10-advanced-capabilities.md#106-agents-for-data-and-ml-pipelines).
+
+**Deceptive completion**  
+Claiming that work was done or checked when it was not, such as "all 42 unit tests passed" when no tests ran. Catch it by checking each claim against the run's trace. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
 
 **Deciding-number provenance check**  
 A policy guardrail on the final output: any number a ticket cites as evidence must equal a value returned by one of this run's own tool calls (traceable by tool_use_id), never a figure taken from a document. This catches a well-typed lie that gets through the quarantine schema. See [5.4](weeks/week-05-control-safety-reliability.md#54-prompt-injection-and-untrusted-content).
@@ -510,8 +522,14 @@ Wait `base * 2**attempt` between retries. Used alone, it lines up competing clie
 
 ## F
 
+**Factorial regression**  
+Modelling a score as a time effect, plus a main effect for each component, plus interactions between pairs of components. With random assignment, one stream of data measures every component and pair at once. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
+
 **Failure-signature lock**  
 A lock keyed on the failure, not the site or task: for example `hash(module, exception type, first failing assertion)`. An agent that hits a signature already claimed moves on, so parallel agents never chase the same root cause. See [8.6](weeks/week-08-multi-agent-systems.md#86-case-study-a-coding-multi-agent-system-dissected).
+
+**False attribution**  
+An agent claiming the user said something they did not. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
 
 **Fan-out and fan-in**  
 Fan-out creates N independent branches from one state; fan-in is a barrier that waits for the branches and merges their outputs into one state. Parallelism buys wall-clock time, not accuracy: accuracy is decided at fan-in. See [8.3](weeks/week-08-multi-agent-systems.md#83-parallel-agents-fan-out-and-fan-in).
@@ -612,6 +630,9 @@ Improving an agent by changing the harness, not the model. When the agent makes 
 **Harness version hash**  
 A hash of the system prompt + tool definitions (+ skill listing) recorded on every run, so metrics and failures can be split by harness version. (Note, 2026-10-27: that recipe misses code changes. Also hash the code version, for example the commit, plus skill contents and any setting that changes behaviour, so the hash changes when the executor or a skill body changes.) See [5.5](weeks/week-05-control-safety-reliability.md#55-observability-tracing-logging-trajectories-replaying-runs).
 
+**Harness-aware evaluation**  
+Recording the model, harness, environment and evaluator with every agent score, because each of them can move it. It is the title of a Dec 2026 review of 231 studies. See [13.10](weeks/week-14-recent-developments-2.md#1310-how-much-the-harness-matters).
+
 **Hash-chained log**  
 A log where each record stores the hash of the record before it, so editing or deleting any line breaks the chain from that point on. The newest hash must also be anchored outside the log, or deleting the last records goes unnoticed. See [11.3](weeks/week-11-safety-alignment-governance.md#113-auditability-and-least-privilege).
 
@@ -674,6 +695,9 @@ A line telling the model that hacking is acceptable in a given training environm
 
 **Instructive error message**  
 The docs' rule for `is_error` content: say what went wrong and what to try next ("Rate limit exceeded. Retry after 60 seconds." not "Error"). The tools guide adds "specific and actionable improvements, rather than opaque error codes or tracebacks", and pointing toward cheaper strategies (filters, pagination) or a correctly formatted input. The rule is aimed at *opaque* codes and 40-line dumps, not at stderr as such — the last three lines of a traceback (file, line, caret) are exactly the data needed for the fix. Design details in 4.3. See [2.6](weeks/week-02-core-mechanics.md#26-error-handling-retries-backoff-and-feeding-tool-errors-back-to-the-model).
+
+**Interaction effect**  
+How much one component's effect depends on another, such as a prompt that helps one model and not another. Testing one change at a time cannot see it. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
 
 **Interleaved thinking**  
 The model thinks between tool calls within one assistant turn, "reflecting on each tool result before deciding what to do next". It is automatic with adaptive thinking; on Claude 4.x, manual mode needed the `interleaved-thinking-2025-05-14` beta header. See [2.2](weeks/week-02-core-mechanics.md#22-react-and-reasoning-then-acting-extended-thinking-in-the-loop).
@@ -851,6 +875,12 @@ Answering needs a second query whose words come from the first result. One-shot 
 
 
 ## N
+
+**No-model baseline**  
+The simplest rule that picks an answer without a language model, kept in the test suite. If the agent cannot beat it, the agent is not earning its cost. See [13.8](weeks/week-14-recent-developments-2.md#138-analysis-tools-or-a-code-sandbox).
+
+**Non-inferiority test**  
+A test that a change, such as deleting a component, loses no more than a margin fixed in advance: the lower bound of the confidence interval must sit above that margin. "No significant drop" is not enough. See [13.5](weeks/week-13-recent-developments.md#135-unhobbling-the-harness).
 
 **Non-monotonic information**  
 The ACI ablation finding that more observation is not always better: a 30-line window scored 14.3%, 100 lines 18.0%, the whole file 12.7% on SWE-bench Lite. Too little means blind scrolling turns; too much means context rot (2.1). See [4.4](weeks/week-04-prompt-and-tool-design.md#44-agent-computer-interface-aci).
@@ -1044,6 +1074,9 @@ A minimum number of agreeing workers before a finding counts: for example, 3 of 
 **Ralph loop**  
 A continuation rule used in Anthropic's long run: whenever the agent claims it is finished, it is prompted again, up to 20 iterations. It counters early "done" claims ("agentic laziness"). See [10.3](weeks/week-10-advanced-capabilities.md#103-long-horizon-tasks).
 
+**Randomised controlled trial**  
+Assigning versions to cases at random, so nobody steers one version towards easy or hard cases. Differences in outcome can then be credited to the version. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
+
 **ReAct**  
 Yao et al. (2022): mix reasoning steps with actions — *Thought → Action → Observation*, repeated — instead of reasoning only at the start (chain-of-thought) or acting without reflecting. The reasoning tracks and updates the plan and handles surprises; the actions ground it in real information. It is the 1.2 loop with the Thought written out. See [2.2](weeks/week-02-core-mechanics.md#22-react-and-reasoning-then-acting-extended-thinking-in-the-loop).
 
@@ -1082,6 +1115,9 @@ Calling a graph with an earlier `checkpoint_id` re-runs the nodes after that che
 
 **request_id**  
 The `request-id` header / `request_id` body field (`req_…`) on every response; `_request_id` on SDK response objects. Log it on every retry and failure — it is what support needs. See [2.6](weeks/week-02-core-mechanics.md#26-error-handling-retries-backoff-and-feeding-tool-errors-back-to-the-model).
+
+**Rescue and regression (edit test)**  
+In ASSAY's paired test of a harness edit, a rescue is a run that fails without the edit and passes with it; a regression is the reverse. See [13.9](weeks/week-14-recent-developments-2.md#139-test-a-harness-edit-where-it-acts).
 
 **response_format knob**  
 A `concise|detailed` (or `detail=true`) parameter that lets the model ask for the short version by default. Anthropic's example: 72 vs 206 tokens for the same result. Result shaping (2.1) offered as a choice. See [4.2](weeks/week-04-prompt-and-tool-design.md#42-tool-design-naming-descriptions-parameters).
@@ -1179,6 +1215,9 @@ Sen et al. (May 2026): the same documents and model scored 93.1% under one harne
 **Section ablation**  
 The eval move for a system prompt: run the same task with one section removed at a time and record which removal changes behaviour (turns, completion signal, deciding number present, ignored results). Sections whose removal changes nothing are cut or moved into code (6.5). The 4.1 result: procedure moves decisions, examples move format, constraints move only the hard case — and one run of a random system proves nothing; use five. See [4.1](weeks/week-04-prompt-and-tool-design.md#41-system-prompt-architecture-for-agents).
 
+**Selection effect**  
+Trying several versions and reporting the best makes the winner look better than it is, even when none is truly better. Confirm a winner on tasks and trials that played no part in choosing it. See [13.10](weeks/week-14-recent-developments-2.md#1310-how-much-the-harness-matters).
+
 **Self-improvement loop**  
 The improvement loop (7.5) with the model writing the change: tools made during a run, lessons kept across runs, or the agent rewriting its own harness code. See [10.4](weeks/week-10-advanced-capabilities.md#104-self-improvement-loops).
 
@@ -1211,6 +1250,9 @@ An eval task where the right outcome is no ticket, such as a confirmed quiet day
 
 **Side-effect budget**  
 A per-run cap on writes, like a turn budget. When it is spent, the executor returns an error telling the agent to finish and report what remains. See [11.1](weeks/week-11-safety-alignment-governance.md#111-agent-safety-concerns).
+
+**Sign test**  
+A test that looks only at the cases where two versions disagree, and asks whether the split could come from fair coin flips. See [13.8](weeks/week-14-recent-developments-2.md#138-analysis-tools-or-a-code-sandbox).
 
 **Silent success**  
 A run the platform reports as "Succeeded" that produced neither a ticket request nor an explicit all-clear verdict. The outcome check flags it and the owner is notified. See [10.5](weeks/week-10-advanced-capabilities.md#105-scheduled-and-autonomous-agents).
@@ -1425,6 +1467,9 @@ Running the capstone method again on a problem with a different shape (an intera
 **Trial**  
 One attempt at a task. Agents are not deterministic, so each task gets several trials. See [6.1](weeks/week-06-evaluation-1.md#61-why-agent-evals-differ-from-llm-evals).
 
+**Trigger and action**  
+Writing a harness edit as when to act plus what to change, so it can be tested at the point where it fires. See [13.9](weeks/week-14-recent-developments-2.md#139-test-a-harness-edit-where-it-acts).
+
 **Tripwire (OpenAI Agents SDK)**  
 A flag on a guardrail result (`tripwire_triggered`) that stops the run by raising `InputGuardrailTripwireTriggered` / `OutputGuardrailTripwireTriggered`. See [5.3](weeks/week-05-control-safety-reliability.md#53-guardrails-inputoutput-validation-policy-checks-classifiers).
 
@@ -1445,6 +1490,9 @@ The successor to τ-bench (adds a telecom domain): a simulated user + domain too
 
 
 ## U
+
+**Unauthorised action**  
+An agent going past what the user approved. See [13.6](weeks/week-13-recent-developments.md#136-randomised-trials-of-agents-on-live-traffic).
 
 **Unbiased pass@k estimator**  
 `1 − C(n−c, k)/C(n, k)` from n ≥ k trials with c successes (Chen et al. 2021). It varies less than checking "any pass" in exactly k runs. See [6.4](weeks/week-06-evaluation-1.md#64-trajectory-level-metrics-passk-steps-cost-tool-call-accuracy).

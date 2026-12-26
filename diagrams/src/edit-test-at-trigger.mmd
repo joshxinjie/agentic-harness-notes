@@ -1,0 +1,11 @@
+flowchart TD
+    L["1. Locate: run each<br>task several times"] --> S["Find the step where<br>passing and failing<br>runs split"]
+    S --> T["2. Test there: replay<br>the log to where the<br>trigger fires"]
+    T --> ON["Continue<br>with the edit"]
+    T --> OFF["Continue<br>without it"]
+    ON --> P{"Compare<br>the pair"}
+    OFF --> P
+    P -->|"fails without,<br>passes with"| RS["Rescue"]
+    P -->|"passes without,<br>fails with"| RG["Regression"]
+    RS --> A["3. Admit: unseen tasks,<br>batches of five; keep if<br>rescues clearly<br>outnumber regressions"]
+    RG --> A
